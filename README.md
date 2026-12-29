@@ -1,0 +1,76 @@
+# Quire
+
+A Windows-first desktop EPUB reader for people who read and annotate extensively.
+
+**Early desktop build.** Import DRM-free, reflowable EPUB 2 and 3 books with **Add books**, or drop them on Home or Library. Quire stores a copy in the desktop SQLite library (`%LOCALAPPDATA%\app.quire.reader\library.sqlite3` on Windows). Keep your originals and back up your library.
+
+Original design studies: [Home](docs/home.png) · [Library](docs/library.png) · [Reader](docs/reader.png)
+
+## Run locally
+
+Use Node.js 24, npm, stable Rust and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your desktop. On Windows these include MSVC build tools and WebView2.
+
+```sh
+npm ci
+npm run tauri dev
+```
+
+For a browser preview only, run `npm run dev` and visit http://localhost:1420. Use one development server at a time. Browser and desktop previews have separate local storage.
+
+Use the contents button, arrows or Page Up/Down to navigate. The three layout buttons switch between one page, two pages on wide windows, and continuous scrolling. Select **Aa** to preview fonts and adjust text size. Open **Reading preferences** to adjust paper color, paragraph width, margins, line spacing and the six category names and colors. Category settings apply across books.
+
+**Auto-hide toolbar** is off by default. Enable it in Reading preferences to reclaim reading space. Move the pointer to the top edge or use the footer button to reveal the toolbar. Open panels keep the toolbar visible.
+
+**Paragraph width** sets the maximum column width before margins. Narrow windows can reduce the visible width. One-page and scrolling modes share a setting (default 800 px). Two-page mode remembers its own width per page (default 620 px). **Reset width** restores the current layout's default.
+
+Choose **Reading preferences → Reset all reading preferences → Restore defaults** to reset typography, layout, both widths, spacing, paper and highlight settings, including category names and colors. Books, reading positions and annotations are kept.
+
+## Advanced reading tools in v0.5.0
+
+- Select a word or phrase and click the **Search web** globe beside Copy. On first use, choose Bing, Brave Search, DuckDuckGo, Google or a custom HTTPS search URL such as `https://example.org/search?q={query}`. No engine is preselected. **Save and search** opens the selection (up to 500 characters) in your default browser and remembers the engine across books. Change it under **Reading preferences → Search engine**. Web search works independently of the online dictionary setting.
+
+- Double-click an English word to see its definition next to the selection. The annotation toolbar stays available. Press Escape or click outside to dismiss. You can also select a word and choose **Define**, or open **Dictionary** in the footer and type a word.
+- Enable **Send words to FreeDictionaryAPI.com** once for online definitions, pronunciation and examples where available. This preference applies across books until unchecked. Quire sends the lookup word and, when applicable, its dictionary headword to the service, which also sees your IP address. For manual online searches, press Enter or **Look up**. No book metadata or surrounding sentences are sent.
+- Online data: [FreeDictionaryAPI.com](https://freedictionaryapi.com) via [Wiktionary](https://en.wiktionary.org/) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). The free service limits requests to 1,000 per hour per IP; resolving an inflection may use two requests. Offline or if the service fails, Quire uses the [bundled historical Webster’s dictionary](docs/dictionary.md). Its spelling rules are approximate and modern vocabulary is limited.
+- Choose **Read selection aloud** after selecting text, or use **Read chapter aloud** in the footer to start from the beginning of the current EPUB section. Pick a local voice and speed, then press **Play**. Pause, resume or stop in the panel. Closing it, changing sections or leaving the book stops speech. The last voice and speed are saved on this device.
+- Voice availability depends on Windows and WebView2. Only voices identified as local by the speech engine are offered. If none appear, check the installed speech languages. Turn off **Highlight on selection** to show the selection menu.
+
+## Reading statistics in v0.4.0
+
+Open **Statistics** to see your last seven days, current streak, time by book and recent sessions. A streak counts consecutive days with recorded time ending today or yesterday. Set a daily goal (default 20 minutes) or choose **Off**. Remaining time is a rough estimate based on recorded progress. Jumping ahead or rereading can skew it.
+
+Session recording starts enabled. Timing begins once a book opens, pauses when Quire loses focus and stops counting after two minutes without input. Sessions split at local midnight. Quire saves every 15 seconds while reading and when you return to the library. A sudden exit may lose the latest interval.
+
+Uncheck **Record reading sessions** to stop timing future sessions. **Clear session history** deletes recorded times across the library. Both controls leave Recent, saved positions and annotations intact. Removing a book also removes its sessions from all totals. Session data stays in the existing local book state; no database migration is required.
+
+## Library management in v0.3.0
+
+The first launch upgrades the SQLite library in a transaction. Close older builds before upgrading. Older builds do not read the new state table.
+
+- **Book details:** Right-click a book or use its three-dot menu. Edit metadata, choose a cover, set reading status, rate the book and write a review. Separate tags and genres with commas. Edits stay in Quire. **Export EPUB** saves the original imported bytes.
+- **Shelves:** Create a shelf in the sidebar. Use **Library → Select → Shelf action** to organize multiple books or use the checkboxes in Book details. Deleting a shelf keeps its books.
+- **Smart collections:** Combine a search with **Library → Filters → Save smart collection**. Results update as books change. Open the collection, adjust filters and use **Manage collection** to save new rules.
+- **Browsing:** Sort by author or series for grouped results. Use **Recent** for reading history. **Select all** includes all matching books, including those beyond the first 100 displayed.
+- **Removal:** Confirming **Remove from library** permanently deletes Quire's copy, personal edits, progress and annotations. The source file stays on disk. Back up your library before bulk removal.
+- **Watch folder** (desktop only): Quire checks one selected folder every 30 seconds while browsing, and when returning from the reader. It ignores subfolders and skips unchanged files, even after library removal. A changed EPUB with new contents is imported as a separate book. Stopping monitoring or switching folders clears the file history but keeps imported books.
+
+## Annotations
+
+Select text to highlight, underline, strike through, copy or attach a Markdown note. Click a marked passage to edit or delete it. Enable **Highlight on selection** to apply the current color automatically as you finish selecting with the pointer. There is no highlight quota.
+
+| Shortcut | Action |
+| --- | --- |
+| Alt+1 through Alt+6 | Highlight the selection with a category |
+| Ctrl+B | Bookmark the current reading location |
+| Ctrl+Z / Ctrl+Y | Undo / redo in the reader |
+
+The **Annotations** screen searches passages and notes across books. Filter by book, category, type or creation date, jump to a passage or export the filtered results as Markdown or JSON. Earlier highlights appear as undated entries in the first category. Undo history is session-local; after reopening a book the undo button can still remove the latest saved mark. Dashboard edits are saved directly.
+
+Fixed layouts, protected books, interactive scripts and remote resources are unsupported. For resource safety, archives are limited to 100 MiB, 15,000 files, 32 MiB per expanded entry and 400 MiB expanded overall. Publisher styling may change during sanitization. Annotation exports do not include the books.
+
+## Project
+
+- [Requirements, architecture, design and milestones](docs/plan.md)
+- [Development and review checklist](CONTRIBUTING.md)
+
+Quire is licensed under [GNU GPL version 3 only](LICENSE) (`GPL-3.0-only`). Third-party fonts retain their respective licenses, included in each `@fontsource-variable` package.
