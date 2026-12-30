@@ -1,12 +1,34 @@
 # Quire
 
-A Windows-first desktop EPUB reader for people who read and annotate extensively.
+Read EPUBs offline on Windows. Organize books on shelves, highlight passages, and search notes across your library. Quire keeps your books and reading history on your device. No account or subscription required.
 
-**Early desktop build.** Import DRM-free, reflowable EPUB 2 and 3 books with **Add books**, or drop them on Home or Library. Quire stores a copy in the desktop SQLite library (`%LOCALAPPDATA%\app.quire.reader\library.sqlite3` on Windows). Keep your originals and back up your library.
+[Download v0.6.0 beta for Windows x64](https://github.com/sankabuilds/quire/releases/download/v0.6.0/Quire_0.6.0_x64_en-US.msi) · [Release notes and SHA-256](https://github.com/sankabuilds/quire/releases/tag/v0.6.0) · [Report a bug or suggest a feature](https://github.com/sankabuilds/quire/issues/new/choose)
 
-Original design studies: [Home](docs/home.png) · [Library](docs/library.png) · [Reader](docs/reader.png)
+![Quire displaying a chapter of The Winter Observatory in single-page mode](docs/reading-beta.png)
 
-## Run locally
+## Install the public beta
+
+1. Close Quire if it’s running. Download the MSI above. **The installer is unsigned.** Windows may show an unknown publisher warning. To check the download, run `Get-FileHash .\Quire_0.6.0_x64_en-US.msi` in PowerShell in your download folder and compare it with the release checksum. Stop if they differ.
+2. Run the MSI. Quire uses Microsoft Edge WebView2. If the runtime is missing, installation may require an internet connection.
+3. Choose **Add books** or drop a DRM-free, reflowable EPUB 2 or 3 onto Home or Library. Select text to add a highlight or note. Open **Annotations** to search or export your work.
+
+**Keep your original EPUBs.** Quire stores copies in `%LOCALAPPDATA%\app.quire.reader\library.sqlite3`. Use **Settings → Create backup** before upgrading or restoring. Backups are unencrypted, and restoring replaces the entire library.
+
+### Known limitations
+
+- Fixed-layout and DRM-protected books are unsupported. Scripts and remote book resources are blocked. Complex publisher styling may change.
+- Read-aloud needs a compatible local Windows voice. The offline English dictionary has limited modern vocabulary.
+- This is a beta. Please report problems using a short example and remove personal information from screenshots. Never attach a private book, backup or database.
+
+<details>
+<summary>Preview reading preferences and settings</summary>
+
+![Quire browser preview showing typography and layout settings](docs/settings-beta.png)
+
+The browser preview shows the reading controls. Library backup and restore are available in the desktop app.
+</details>
+
+## Run from source
 
 Use Node.js 24, npm, stable Rust and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your desktop. On Windows these include MSVC build tools and WebView2.
 
@@ -17,7 +39,7 @@ npm run tauri dev
 
 For a browser preview only, run `npm run dev` and visit http://localhost:1420. Use one development server at a time. Browser and desktop previews have separate local storage.
 
-### Settings and backups
+## Settings and backups
 
 Open **Settings** in the sidebar to change the app theme, typeface, text size, layout and session recording. These preferences are shared with the reader and Statistics.
 
@@ -43,7 +65,7 @@ Use the contents button, arrows or Page Up/Down to navigate. The three layout bu
 
 Choose **Reading preferences → Reset all reading preferences → Restore defaults** to reset typography, layout, both widths, spacing, paper and highlight settings, including category names and colors. Books, reading positions and annotations are kept.
 
-## Advanced reading tools in v0.5.0
+## Advanced reading tools
 
 Quire opens maximized on Windows, with the title bar and window controls visible. Use **F11** by default or the fullscreen button in the reading toolbar to toggle fullscreen. **Esc** exits fullscreen after dismissing open reader controls.
 
@@ -59,7 +81,7 @@ In **Settings → Keyboard shortcuts**, choose an action, press a new key combin
 - Choose **Read selection aloud** after selecting text, or use **Read chapter aloud** in the footer to start from the beginning of the current EPUB section. Pick a local voice and speed, then press **Play**. Pause, resume or stop in the panel. Closing it, changing sections or leaving the book stops speech. The last voice and speed are saved on this device.
 - Voice availability depends on Windows and WebView2. Only voices identified as local by the speech engine are offered. If none appear, check the installed speech languages. Turn off **Highlight on selection** to show the selection menu.
 
-## Reading statistics in v0.4.0
+## Reading statistics
 
 Open **Statistics** to see your last seven days, current streak, time by book and recent sessions. A streak counts consecutive days with recorded time ending today or yesterday. Set a daily goal (default 20 minutes) or choose **Off**. Remaining time is a rough estimate based on recorded progress. Jumping ahead or rereading can skew it.
 
@@ -67,7 +89,7 @@ Session recording starts enabled. Timing begins once a book opens, pauses when Q
 
 Uncheck **Record reading sessions** to stop timing future sessions. **Clear session history** deletes recorded times across the library. Both controls leave Recent, saved positions and annotations intact. Removing a book also removes its sessions from all totals. Session data stays in the existing local book state; no database migration is required.
 
-## Library management in v0.3.0
+## Library management
 
 The first launch upgrades the SQLite library in a transaction. Close older builds before upgrading. Older builds do not read the new state table.
 

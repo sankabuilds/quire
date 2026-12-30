@@ -1,0 +1,15 @@
+name: Feature request
+description: Suggest an improvement to Quire.
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Describe where you get stuck. Use fictional examples and keep private reading data out of this public issue.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Quire help?
+      description: Share your preferred behavior and any workarounds you use.

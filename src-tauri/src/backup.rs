@@ -336,6 +336,27 @@ mod tests {
         insert(&db, &meta.to_string(), epub)?;
         db.execute("INSERT INTO reading VALUES(?1,?2)", params![id, state])?;
         db.execute("INSERT INTO settings VALUES('shelves',?1)", [shelves])?;
+        // Exercise the desktop file format against a fresh profile, then reopen it.
+        let dir = std::env::temp_dir().join(format!("quire-restore-{}", std::process::id()));
+        fs::create_dir(&dir)?;
+        let backup = dir.join("library.quire");
+        let profile = dir.join("library.sqlite3");
+        publish(&db, &palette, &backup)?;
+        {
+            let fresh = Connection::open(&profile)?;
+            crate::init(&fresh)?;
+            assert_eq!(restore(&fresh, &mut File::open(&backup)?)?, palette);
+        }
+        {
+            let reopened = Connection::open(&profile)?;
+            crate::init(&reopened)?;
+            let mut original = vec![];
+            let mut restored = vec![];
+            snapshot(&db, &palette, &mut original)?;
+            snapshot(&reopened, &palette, &mut restored)?;
+            assert_eq!(restored, original);
+        }
+        fs::remove_dir_all(dir)?;
         let mut bytes = vec![];
         snapshot(&db, &palette, &mut bytes)?;
         db.execute_batch("DELETE FROM books; UPDATE settings SET value='[]';")?;

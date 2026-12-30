@@ -62,6 +62,6 @@ These mirror Windows CI. Run the reader suite separately for UI, rendering and p
 
 `npm run build` produces frontend assets only. Use `npm run tauri build -- --debug --no-bundle` for a debug app or `npm run tauri build -- -- --locked` for optimized Windows builds. The latter produces `src-tauri/target/release/quire.exe` and installers under `bundle/nsis` and `bundle/msi` there. Initial packaging may download WiX and NSIS. Check disk space before building.
 
-Keep versions aligned in npm, Cargo, their lockfiles and `tauri.conf.json`. Verify artifact versions and signing status; older bundles can coexist. Signing and automatic publishing are unconfigured. Do not publish without authorization.
+Keep versions aligned in npm, Cargo, their lockfiles and `tauri.conf.json`. Pushing a `vX.Y.Z` tag runs Windows MSI in GitHub Actions. It builds the tagged source and stages a draft prerelease with an unsigned x64 MSI and SHA-256 in the notes. Manual dispatch accepts an existing tag and leaves existing releases unchanged. Verify the artifact and review the release notes before publication. Do not publish without authorization.
 
 About Quire loads offline notices from `src/notices.json`. Regenerate with `npm run licenses` after dependency changes. Review the explicit vendored and shared licenses in `scripts/licenses.mjs`, especially when targeting platforms beyond Windows x64. CI checks the snapshot.
