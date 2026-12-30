@@ -4,7 +4,7 @@ Read EPUBs offline on Windows. Organize books on shelves, highlight passages, an
 
 [Download v0.6.0 beta for Windows x64](https://github.com/sankabuilds/quire/releases/download/v0.6.0/Quire_0.6.0_x64_en-US.msi) · [Release notes and SHA-256](https://github.com/sankabuilds/quire/releases/tag/v0.6.0) · [Report a bug or suggest a feature](https://github.com/sankabuilds/quire/issues/new/choose)
 
-![Quire displaying a chapter of The Winter Observatory in single-page mode](docs/reading-beta.png)
+![Quire’s online dictionary showing the pronunciation and definition of “starlight” beside the selected word](docs/reading-beta.png)
 
 ## Install the public beta
 
