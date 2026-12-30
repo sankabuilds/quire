@@ -139,6 +139,218 @@ aside button {
 .theme {
   margin-top: auto;
 }
+.app-settings {
+  max-width: 760px;
+  display: grid;
+  gap: 20px;
+}
+.app-settings section {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: clamp(18px, 2vw, 28px);
+}
+.app-settings p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.app-settings p:last-child {
+  margin-bottom: 0;
+}
+.library-count,
+.app-settings label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.library-count {
+  color: var(--accent);
+  margin-top: 14px;
+  font-weight: 600;
+}
+.app-settings label {
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  padding: 12px 0;
+}
+.app-settings input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.app-settings select {
+  width: 190px;
+}
+.settings-heading,
+.about header {
+  margin-bottom: 0;
+}
+.about > header {
+  justify-content: flex-start;
+  gap: 20px;
+}
+.about > header p {
+  margin-top: 4px;
+}
+.about-back {
+  justify-self: start;
+  color: var(--accent);
+}
+.about,
+.about section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.notice-filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.notice-filters .search {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 8px;
+  min-width: 210px;
+}
+.notice-filters input {
+  width: 100%;
+  height: auto;
+  min-width: 0;
+}
+.notice-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.notice-list li {
+  border-top: 1px solid var(--line);
+}
+.notice-list button {
+  width: 100%;
+  padding: 12px 6px;
+  text-align: left;
+}
+.notice-list span:first-child {
+  flex: 1;
+}
+.notice-list em,
+.notice-list span + span {
+  display: block;
+  color: var(--muted);
+  font: 400 12px/1.6 "Inter Variable", sans-serif;
+}
+.notice-list span + span {
+  max-width: 43%;
+  text-align: right;
+}
+.notice-text {
+  max-height: 58vh;
+  margin: 16px 0 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 400 13px/1.65 "Inter Variable", sans-serif;
+}
+.storage {
+  font-variant-numeric: tabular-nums;
+}
+.storage header {
+  margin-bottom: 0;
+}
+.storage-bar {
+  display: flex;
+  background: var(--line);
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 16px 0;
+}
+.storage-bar span:first-child,
+.storage dt::before {
+  background: var(--accent);
+}
+.storage-bar span:last-child,
+.storage dl div:nth-child(2) dt::before {
+  background: #cb9547;
+}
+.storage dl div:last-child dt::before {
+  background: var(--line);
+}
+.storage dt::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+.storage dl div,
+.storage li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  gap: 12px;
+}
+.storage dd,
+.storage li > span {
+  white-space: nowrap;
+  margin: 0;
+}
+.storage details {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.storage summary {
+  padding-top: 16px;
+  cursor: pointer;
+  font-weight: 550;
+}
+.storage ul {
+  padding: 0 6px;
+  margin-bottom: 0;
+  max-height: 300px;
+  overflow: auto;
+}
+.storage li div {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.storage li div span {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.storage li button:hover {
+  color: #bc5548;
+}
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.shortcuts kbd {
+  font: 500 13px "JetBrains Mono Variable", monospace;
+  white-space: nowrap;
+}
+.shortcut-row button,
+.shortcuts output {
+  display: block;
+  text-align: center;
+  min-width: 130px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.shortcuts > button {
+  margin-top: 14px;
+}
 .statistics {
   display: grid;
   gap: 20px;
@@ -919,6 +1131,18 @@ nav[hidden] {
 }
 .editor::backdrop {
   background: #142c2655;
+}
+.annotation-import {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.annotation-import ul {
+  max-height: 20vh;
+  overflow: auto;
+  padding-left: 24px;
+}
+.annotation-import .tools {
+  justify-content: flex-end;
 }
 .engine-dialog label {
   display: grid;

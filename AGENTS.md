@@ -22,11 +22,15 @@ Quire is a Windows-first, GPL-3.0-only desktop reader for people who read and an
 - **Storage:** `src/books.ts` abstracts Tauri IPC and the separate IndexedDB browser preview (`idb-keyval`). Desktop commands in `src-tauri/src/lib.rs` use bundled SQLite via `rusqlite` and `rfd` dialogs. SHA-256 of original bytes identifies exact duplicates. Keep original EPUBs immutable for export and store edits separately to avoid rewriting blobs. Never delete source files. Preserve queued writes, transactional bulk operations and `PRAGMA user_version` migrations. Test upgrades with disposable data. Preferences live in local storage; resetting them must preserve reading data.
 
 - **Statistics:** `readingTime.ts` tracks focused reading in the reader and chapter documents. Store sessions in optional per-book reading state through the same queued updates as progress. Keep session recording independent of Recent and preserve the opt-out when resetting typography.
+- **Desktop backups:** `src-tauri/src/backup.rs` streams versioned `.quire` records. Keep validation compatible with saved book, shelf and palette shapes. Verify integrity before committing replacement in one SQLite transaction. Exclude device permissions and folder paths. Coordinate transfers with queued saves and watched-folder scans using the `quire-library` Web Lock.
+- **Storage management:** Measure EPUBs with SQLite `length(epub)` and reusable space with the freelist. Keep compaction separate from removal. Run `VACUUM` outside a transaction under the library mutex and the same Web Lock as backups; allow twice the database size in temporary space.
 - **Reading tools:** `Definition.tsx` serves both inline and manual dictionary lookups. Keep online lookup opt-in, limited to one word and one headword reference on the allowed FreeDictionaryAPI path. Preserve the local fallback and chapter network isolation. In `ReadingTools.tsx` only use speech voices reporting `localService`; never fall back to unspecified or remote voices. Cancel playback on section changes and teardown.
 
 ## Working conventions
 
 Desktop fullscreen belongs to `App.tsx` across reader and library navigation. Keep the initial HTML splash background aligned with the Tauri window color and release the inert root after startup, including on library load errors.
+
+Keep bindings and conflict checks in `src/shortcuts.tsx`. Route reader actions through the same shortcut resolver in the main window and chapter documents. Preserve native input editing, dialog navigation and Escape dismissal.
 
 Keep styles in `index.html` external. An inline style block triggers a Tauri style nonce in packaged builds, which blocks Foliate's injected pagination and typography styles. Verify actual chapter fonts and widths in a disposable desktop build after startup changes.
 
@@ -59,3 +63,5 @@ These mirror Windows CI. Run the reader suite separately for UI, rendering and p
 `npm run build` produces frontend assets only. Use `npm run tauri build -- --debug --no-bundle` for a debug app or `npm run tauri build -- -- --locked` for optimized Windows builds. The latter produces `src-tauri/target/release/quire.exe` and installers under `bundle/nsis` and `bundle/msi` there. Initial packaging may download WiX and NSIS. Check disk space before building.
 
 Keep versions aligned in npm, Cargo, their lockfiles and `tauri.conf.json`. Verify artifact versions and signing status; older bundles can coexist. Signing and automatic publishing are unconfigured. Do not publish without authorization.
+
+About Quire loads offline notices from `src/notices.json`. Regenerate with `npm run licenses` after dependency changes. Review the explicit vendored and shared licenses in `scripts/licenses.mjs`, especially when targeting platforms beyond Windows x64. CI checks the snapshot.

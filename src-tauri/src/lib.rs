@@ -1,5 +1,7 @@
 use rusqlite::{Connection, params};
+mod backup;
 mod folders;
+mod storage;
 use std::sync::Mutex;
 use tauri::{
     Manager, State,
@@ -253,6 +255,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             search_web,
+            backup::backup_library,
+            backup::restore_library,
+            storage::library_storage,
+            storage::compact_library,
             catalog,
             import_book,
             read_book,

@@ -9,6 +9,7 @@ import {
   Library,
   Moon,
   Plus,
+  Settings as SettingsIcon,
   Sun,
 } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
@@ -25,9 +26,12 @@ import {
 } from "./books";
 import LibraryView from "./Library";
 import Statistics from "./Statistics";
+import Settings from "./Settings";
+import { shortcutFor, useShortcuts } from "./shortcuts";
 import { Modal } from "./BookDetails";
 import { WatchFolder } from "./WatchFolder";
 const Reader = lazy(() => import("./Reader"));
+const About = lazy(() => import("./About"));
 import { Dashboard, defaults, type Palette } from "./Annotations";
 import "./App.css";
 
@@ -66,6 +70,7 @@ function Cover({ book }: { book: Book }) {
 }
 
 export default function App() {
+  const { bindings } = useShortcuts();
   const [page, setPage] = useState("Home");
   const [palette, setPalette] = useState<Palette>(
     () => JSON.parse(localStorage.categories ?? "null") ?? defaults,
@@ -100,12 +105,12 @@ export default function App() {
     void getCurrentWindow().isFullscreen().then(setFull);
   }, []);
   useEffect(() => {
-    if (!isTauri()) return;
+    if (current) return;
     function keys(e: KeyboardEvent) {
       if (
-        e.key === "F11" ||
-        (e.key === "Escape" &&
-          !current &&
+        shortcutFor(e, bindings) === "fullscreen" ||
+        (isTauri() &&
+          e.key === "Escape" &&
           full &&
           !document.querySelector("dialog[open]") &&
           !(e.target instanceof HTMLInputElement))
@@ -116,7 +121,7 @@ export default function App() {
     }
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
-  }, [current, full]);
+  }, [current, full, bindings]);
   const [drag, setDrag] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const last = books.reduce<Book | undefined>(
@@ -265,7 +270,7 @@ export default function App() {
       className="shell"
       onDragOver={(e) => {
         e.preventDefault();
-        setDrag(true);
+        if (!document.querySelector("dialog[open]")) setDrag(true);
       }}
       onDragLeave={(e) => {
         if (!e.relatedTarget) setDrag(false);
@@ -273,7 +278,8 @@ export default function App() {
       onDrop={(e) => {
         e.preventDefault();
         setDrag(false);
-        void importFiles(Array.from(e.dataTransfer.files));
+        if (!document.querySelector("dialog[open]"))
+          void importFiles(Array.from(e.dataTransfer.files));
       }}
     >
       {drag && <div className="drop">Drop EPUBs to add to Quire</div>}
@@ -356,20 +362,49 @@ export default function App() {
             }
           />
         )}
-        <button className="theme" onClick={() => setDark(!dark)}>
+        <button
+          className="theme"
+          aria-current={
+            page === "Settings" || page === "About" ? "page" : undefined
+          }
+          onClick={() => navigate("Settings")}
+        >
+          <SettingsIcon /> Settings
+        </button>
+        <button onClick={() => setDark(!dark)}>
           {dark ? <Sun /> : <Moon />}
           {dark ? "Light" : "Dark"} mode
         </button>
       </aside>
       <main key={page}>
         {message && <p role="status">{message}</p>}
-        {page === "Statistics" ? (
+        {page === "About" ? (
+          <Suspense fallback={<p role="status">Loading notices…</p>}>
+            <About back={() => navigate("Settings")} />
+          </Suspense>
+        ) : page === "Settings" ? (
+          <Settings
+            {...{ books, palette, busy, dark, setDark, remove }}
+            about={() => navigate("About")}
+            restored={async (colors) => {
+              setPalette(colors);
+              const [items, groups] = await Promise.all([catalog(), shelves()]);
+              setBooks(items);
+              setCollections(groups);
+            }}
+          />
+        ) : page === "Statistics" ? (
           <Statistics books={books} open={open} change={change} />
         ) : page === "Annotations" ? (
           <Dashboard
             books={books}
             palette={palette}
             update={update}
+            importBooks={async (changes) => {
+              await save(changes);
+              const updated = new Map(changes.map((b) => [b.id, b]));
+              setBooks((items) => items.map((b) => updated.get(b.id) ?? b));
+            }}
             open={open}
           />
         ) : (

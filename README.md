@@ -17,6 +17,24 @@ npm run tauri dev
 
 For a browser preview only, run `npm run dev` and visit http://localhost:1420. Use one development server at a time. Browser and desktop previews have separate local storage.
 
+### Settings and backups
+
+Open **Settings** in the sidebar to change the app theme, typeface, text size, layout and session recording. These preferences are shared with the reader and Statistics.
+
+**Settings → About Quire** shows the version, GPL text and dictionary credits. Search offline notices by package, font, version or license, or filter by Interface, Fonts or Desktop.
+
+On desktop, choose **Settings → Create backup** and save the `.quire` file somewhere safe. It contains the original EPUBs, metadata edits, custom covers, shelves, smart collections, annotations and categories, reading positions and sessions. The file is unencrypted. Keep a copy on another drive and only restore backups you trust.
+
+**Restore backup** asks for confirmation and replaces the entire library, including books added since the backup. Create a fresh backup first. Close other Quire windows and allow enough disk space for the replacement and SQLite rollback journal. Quire checks the backup version, record sizes, book hashes and file checksum before committing. Device preferences, online permissions, watched folder and its scan history stay on this device.
+
+### Storage
+
+**Settings → Storage** shows the desktop database size, including original EPUBs, reading data, covers, database overhead and reusable space. Expand **EPUBs by size** to review the largest files first. Removing a book requires confirmation and deletes its reading data. Source files stay on disk.
+
+SQLite can reuse space after books are removed. **Compact library** returns unused space to the drive without deleting books. Keep Quire open while it runs. Allow up to twice the database size in temporary space. The button is disabled when there are no free database pages or Windows reports insufficient space. Backup files and browser data are outside the database. The browser preview reports only EPUB sizes.
+
+### Reading
+
 Use the contents button, arrows or Page Up/Down to navigate. The three layout buttons switch between one page, two pages on wide windows, and continuous scrolling. Select **Aa** to preview fonts and adjust text size. Open **Reading preferences** to adjust paper color, paragraph width, margins, line spacing and the six category names and colors. Category settings apply across books.
 
 **Auto-hide toolbar** is off by default. Enable it in Reading preferences to reclaim reading space. Move the pointer to the top edge or use the footer button to reveal the toolbar. Open panels keep the toolbar visible.
@@ -27,7 +45,11 @@ Choose **Reading preferences → Reset all reading preferences → Restore defau
 
 ## Advanced reading tools in v0.5.0
 
-Quire opens maximized on Windows, with the title bar and window controls visible. Use **F11** or the fullscreen button in the reading toolbar to toggle fullscreen. **Esc** exits fullscreen after dismissing open reader controls.
+Quire opens maximized on Windows, with the title bar and window controls visible. Use **F11** by default or the fullscreen button in the reading toolbar to toggle fullscreen. **Esc** exits fullscreen after dismissing open reader controls.
+
+### Keyboard shortcuts
+
+In **Settings → Keyboard shortcuts**, choose an action, press a new key combination and select **Save shortcut**. Conflicts show the action already using that combination. **Clear shortcut** frees a key, and **Reset all shortcuts** restores just the keyboard defaults. Each alternate binding can be changed independently. Shortcuts stay on this device and are inactive in text fields and dialogs. Escape remains available for dismissal. Windows may intercept some combinations.
 
 - Select a word or phrase and click the **Search web** globe beside Copy. On first use, choose Bing, Brave Search, DuckDuckGo, Google or a custom HTTPS search URL such as `https://example.org/search?q={query}`. No engine is preselected. **Save and search** opens the selection (up to 500 characters) in your default browser and remembers the engine across books. Change it under **Reading preferences → Search engine**. Web search works independently of the online dictionary setting.
 
@@ -68,6 +90,8 @@ Select text to highlight, underline, strike through, copy or attach a Markdown n
 
 The **Annotations** screen searches passages and notes across books. Filter by book, category, type or creation date, jump to a passage or export the filtered results as Markdown or JSON. Earlier highlights appear as undated entries in the first category. Undo history is session-local; after reopening a book the undo button can still remove the latest saved mark. Dashboard edits are saved directly.
 
+To transfer annotations, export **JSON** on the first device. Add the same original EPUBs on the second device, then choose **Annotations → Import JSON** and review the preview. Quire matches books by file contents, so renaming a file is fine. Existing annotations win if the same passage has a different note or style. A bookmark and a text mark can coexist at one location. Categories match by name and color, falling back to the same palette slot. Import skips invalid rows and missing books. For files over 32 MiB, export smaller groups using filters. **Markdown** is for reading or editing outside Quire.
+
 Fixed layouts, protected books, interactive scripts and remote resources are unsupported. For resource safety, archives are limited to 100 MiB, 15,000 files, 32 MiB per expanded entry and 400 MiB expanded overall. Publisher styling may change during sanitization. Annotation exports do not include the books.
 
 ## Project
@@ -75,4 +99,4 @@ Fixed layouts, protected books, interactive scripts and remote resources are uns
 - [Requirements, architecture, design and milestones](docs/plan.md)
 - [Development and review checklist](CONTRIBUTING.md)
 
-Quire is licensed under [GNU GPL version 3 only](LICENSE) (`GPL-3.0-only`). Third-party fonts retain their respective licenses, included in each `@fontsource-variable` package.
+Quire is licensed under [GNU GPL version 3 only](LICENSE) (`GPL-3.0-only`). Third-party components retain their respective licenses. After updating dependencies, run `npm run licenses` to regenerate `src/notices.json` from the installed npm packages and the locked Windows x64 Cargo dependency tree. Review bundled code and shared notice sources in `scripts/licenses.mjs` before distributing a build. Run `npm run licenses -- --check` to check the snapshot.

@@ -6,6 +6,7 @@ import {
   Uint8ArrayReader,
 } from "@zip.js/zip.js";
 import assert from "node:assert/strict";
+import manifest from "../package.json" with { type: "json" };
 
 async function fixture(version) {
   const zip = new ZipWriter(new Uint8ArrayWriter(), { useWebWorkers: false });
@@ -156,6 +157,21 @@ try {
     await page.getByText(/already in your library.*broken.epub/).waitFor();
     await page.locator(".book").nth(1).waitFor();
     assert.equal(await page.locator(".cover img").count(), 2);
+    await click("Settings");
+    await page.getByText("EPUBs by size (2)").click();
+    await page.locator(".storage li").nth(1).waitFor();
+    if (files[0].buffer.length !== files[1].buffer.length) {
+      const largest = files[0].buffer.length > files[1].buffer.length ? 2 : 3;
+      assert.equal(
+        await page.locator(".storage li strong").first().innerText(),
+        `Test ${largest}`,
+      );
+    }
+    await click("Remove Test 2 from library");
+    await click("Cancel");
+    await click("Refresh");
+    await page.getByText("EPUBs by size (2)").waitFor();
+    await click("Library");
     for (const v of [2, 3]) {
       await page
         .locator(".book")
@@ -499,11 +515,11 @@ try {
     const full = page.getByTitle("Toggle fullscreen");
     await full.click();
     await page
-      .locator('[title="Toggle fullscreen"][aria-pressed=true]')
+      .locator('[aria-label="Toggle fullscreen"][aria-pressed=true]')
       .waitFor();
     await full.click();
     await page
-      .locator('[title="Toggle fullscreen"][aria-pressed=false]')
+      .locator('[aria-label="Toggle fullscreen"][aria-pressed=false]')
       .waitFor();
     await page.getByTitle("Reading preferences").click();
     await page.getByLabel("Category 2").fill("Evidence");
@@ -520,13 +536,66 @@ try {
     await page.getByText("1 annotation", { exact: true }).waitFor();
     if (!native) {
       const { readFile } = await import("node:fs/promises");
+      let exported;
       for (const format of ["JSON", "Markdown"]) {
         const download = page.waitForEvent("download");
         await click(format);
         const text = await readFile(await (await download).path(), "utf8");
         assert.ok(text.includes("A **strong** argument"));
-        if (format === "JSON") assert.equal(JSON.parse(text).length, 1);
+        if (format === "JSON") {
+          const rows = JSON.parse(text);
+          assert.equal(rows.length, 1);
+          exported = rows[0];
+        }
       }
+      const upload = (text) =>
+        page.getByLabel("Annotation file").setInputFiles({
+          name: "notes.json",
+          mimeType: "application/json",
+          buffer: Buffer.from(text),
+        });
+      const confirm = page.getByRole("button", { name: "Import annotations" });
+      await upload("broken");
+      await page.getByRole("alert").waitFor();
+      assert.ok(await confirm.isDisabled());
+      await click("Cancel");
+      await upload(JSON.stringify([{ ...exported, note: "Do not replace" }]));
+      await page.getByText("0 new annotations").waitFor();
+      assert.ok(await confirm.isDisabled());
+      await click("Cancel");
+      await click("Edit");
+      assert.ok(
+        (await page.getByLabel("Note", { exact: true }).inputValue()).includes(
+          "strong",
+        ),
+      );
+      await click("Delete");
+      await click("Confirm deletion");
+      const mixed = JSON.stringify([
+        exported,
+        exported,
+        { ...exported, bookId: "0".repeat(64) },
+        { ...exported, color: 99 },
+        { ...exported, value: "https://example.invalid" },
+      ]);
+      await upload(mixed);
+      await page.getByText("1 new annotation", { exact: true }).waitFor();
+      await page
+        .getByText(/1 duplicate, 1 without a matching book, 2 invalid/)
+        .waitFor();
+      await click("Cancel");
+      await page.getByText("0 annotations", { exact: true }).waitFor();
+      await upload(mixed);
+      await confirm.click();
+      await page.getByText("Imported 1 annotation.").waitFor();
+      await page.reload();
+      await click("Annotations");
+      await page.getByText("3 annotations", { exact: true }).waitFor();
+      await page
+        .getByLabel("Filter by color")
+        .selectOption({ label: "Evidence" });
+      await page.getByRole("searchbox").fill("strong");
+      await page.getByText("1 annotation", { exact: true }).waitFor();
     }
     await click("Edit");
     await page.getByLabel("Mark style").selectOption("strikethrough");
@@ -797,6 +866,115 @@ try {
         await page.getByLabel("Record reading sessions").isChecked(),
         false,
       );
+      await click("Settings");
+      await page.getByRole("heading", { name: "Library backup" }).waitFor();
+      await click("About Quire");
+      await page
+        .getByText(`Version ${manifest.version} · Browser preview`)
+        .waitFor();
+      await click("Read the GPL");
+      const notice = page.locator(".notice-text");
+      await notice.waitFor();
+      assert.match(await notice.textContent(), /END OF TERMS AND CONDITIONS/);
+      await page.keyboard.press("Escape");
+      const group = page.getByLabel("License group");
+      const search = page.getByLabel("Search licenses");
+      await group.selectOption("Fonts");
+      assert.equal(await page.locator(".notice-list li").count(), 5);
+      await search.fill("literata");
+      await page.locator(".notice-list button").click();
+      assert.match(await notice.textContent(), /Literata Project Authors/);
+      await page.getByTitle("Close", { exact: true }).click();
+      await group.selectOption("Desktop");
+      await page.getByText("No matching components.").waitFor();
+      await search.fill("webview2-com");
+      await page.locator(".notice-list button").first().click();
+      assert.match(await notice.textContent(), /Bill Avery/);
+      await page.keyboard.press("Escape");
+      await search.fill("");
+      assert.ok(
+        await page
+          .locator("main")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      );
+      await click("Back to Settings");
+      assert.equal(
+        await page.getByLabel("Record reading sessions").isChecked(),
+        false,
+      );
+      await page.getByLabel("App theme").selectOption("Light");
+      await page.getByLabel("Page layout").selectOption("Scroll");
+      await page.getByLabel("Typeface").selectOption("Inter");
+      await page.getByLabel("Text size").selectOption("24");
+      await click("Change shortcut: Bookmark");
+      await page.keyboard.press("Control+z");
+      await page.getByText("Already assigned to Undo annotation.").waitFor();
+      assert.ok(
+        await page.getByRole("button", { name: "Save shortcut" }).isDisabled(),
+      );
+      await page.keyboard.press("Control+c");
+      await page.getByText(/This key is unavailable/).waitFor();
+      await page.keyboard.press("Alt+k");
+      await click("Save shortcut");
+      await click("Change shortcut: Next page");
+      await page.keyboard.press("j");
+      await page.keyboard.press("Escape");
+      await click("Change shortcut: Previous page (alternate)");
+      await click("Clear shortcut");
+      await page.reload();
+      await click("Settings");
+      const binding = (name) =>
+        page
+          .getByRole("button", {
+            name: `Change shortcut: ${name}`,
+            exact: true,
+          })
+          .innerText();
+      assert.equal(await binding("Bookmark"), "Alt+K");
+      assert.equal(await binding("Next page"), "ArrowRight");
+      assert.equal(await binding("Previous page (alternate)"), "Unassigned");
+      assert.equal(await page.getByLabel("App theme").inputValue(), "Light");
+      assert.equal(await page.getByLabel("Page layout").inputValue(), "Scroll");
+      assert.equal(await page.getByLabel("Typeface").inputValue(), "Inter");
+      assert.equal(await page.getByLabel("Text size").inputValue(), "24");
+      assert.ok(
+        await page
+          .locator("main")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      );
+      await openRemaining();
+      await page.getByTitle("Bookmark (Alt+K)").waitFor();
+      assert.deepEqual(
+        await page.evaluate(() => {
+          const doc = document
+            .querySelector("foliate-view")
+            .renderer.getContents()[0].doc;
+          const send = (options) =>
+            doc.dispatchEvent(
+              new KeyboardEvent("keydown", { cancelable: true, ...options }),
+            );
+          return [
+            send({ key: "b", ctrlKey: true }),
+            send({ key: "PageUp" }),
+            send({ key: "k", altKey: true }),
+          ];
+        }),
+        [true, true, false],
+      );
+      await click("Back");
+      await click("Annotations");
+      await page.getByText("1 annotation", { exact: true }).waitFor();
+      await click("Settings");
+      await click("Reset all shortcuts");
+      assert.equal(await binding("Bookmark"), "Ctrl+B");
+      assert.equal(await binding("Previous page (alternate)"), "PageUp");
+      assert.equal(await page.getByLabel("Text size").inputValue(), "24");
+      await page.getByText("EPUBs by size (1)").click();
+      await page.locator(".storage li button").click();
+      await click("Confirm removal");
+      await page.getByText("0 B of EPUB files in this browser").waitFor();
+      await page.reload();
+      await page.getByText("Bring your books to Quire").waitFor();
     }
     assert.deepEqual(failures, []);
     assert.deepEqual(remote, []);

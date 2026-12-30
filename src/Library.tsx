@@ -8,7 +8,7 @@ import {
   Search,
   SlidersHorizontal,
 } from "lucide-react";
-import { BookDetails, Modal } from "./BookDetails";
+import { BookDetails, RemoveDialog } from "./BookDetails";
 import {
   emptyFilter,
   exportBook,
@@ -515,30 +515,15 @@ export default function Library({
         />
       )}
       {!!deleting.length && (
-        <Modal title="Remove from library?" close={() => setDeleting([])}>
-          <p>
-            Remove{" "}
-            {deleting.length === 1
-              ? `“${deleting[0].title}”`
-              : `${deleting.length} books`}{" "}
-            and permanently delete their Quire copies, notes, highlights,
-            reviews, reading sessions and progress? Original files stay on disk.
-          </p>
-          <div className="tools">
-            <button onClick={() => setDeleting([])}>Cancel</button>
-            <button
-              className="danger"
-              disabled={busy}
-              onClick={() => {
-                void remove(deleting);
-                setDeleting([]);
-                setSelection(null);
-              }}
-            >
-              Confirm removal
-            </button>
-          </div>
-        </Modal>
+        <RemoveDialog
+          books={deleting}
+          busy={busy}
+          close={() => setDeleting([])}
+          confirm={() => {
+            void remove(deleting);
+            setSelection(null);
+          }}
+        />
       )}
     </>
   );

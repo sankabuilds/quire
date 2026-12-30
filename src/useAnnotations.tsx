@@ -23,8 +23,14 @@ import {
 } from "lucide-react";
 import type { View } from "foliate-js/view.js";
 import { Overlayer } from "foliate-js/overlayer.js";
-import { Editor, keyOf, Swatches, type Palette } from "./Annotations";
-import type { Book, Mark, Kind } from "./books";
+import { Editor, Swatches, type Palette } from "./Annotations";
+import { keyOf, type Book, type Mark, type Kind } from "./books";
+import {
+  highlights,
+  hint as keyHint,
+  useShortcuts,
+  type Action,
+} from "./shortcuts";
 
 export function useAnnotations(
   viewer: RefObject<View | null>,
@@ -37,6 +43,7 @@ export function useAnnotations(
   openTool: (tool: "dictionary" | "speech", text: string) => void,
 ) {
   const marks = book.marks ?? [];
+  const { bindings } = useShortcuts();
   const web = useWebSearch(hint);
   const [active, setActive] = useState(0);
   const [quick, setQuick] = useState(false);
@@ -210,7 +217,7 @@ export function useAnnotations(
         });
     },
   );
-  const keys = useEffectEvent((e: KeyboardEvent) => {
+  const keys = useEffectEvent((e: KeyboardEvent, action?: Action) => {
     if (e.key === "Escape" && popup && !edit) {
       dismiss();
       return true;
@@ -221,13 +228,14 @@ export function useAnnotations(
       e.target instanceof HTMLInputElement
     )
       return true;
-    if (!ready) return false;
-    const key = e.key.toLowerCase();
-    if (e.altKey && /^[1-6]$/.test(key)) markAs("highlight", Number(key) - 1);
-    else if (e.ctrlKey && key === "z") e.shiftKey ? redo() : undo();
-    else if (e.ctrlKey && key === "y") redo();
-    else if (e.ctrlKey && key === "b") bookmark();
-    else return false;
+    if (!ready || !action) return false;
+    const color = highlights.indexOf(action);
+    if (color >= 0) markAs("highlight", color);
+    else if (action === "undo") undo();
+    else if (action === "redo" || action === "redoAlt") redo();
+    else if (action === "bookmark") {
+      if (!e.repeat) bookmark();
+    } else return false;
     e.preventDefault();
     return true;
   });
@@ -269,18 +277,22 @@ export function useAnnotations(
       >
         <PenLine />
       </button>
-      <button title="Bookmark (Ctrl+B)" disabled={!ready} onClick={bookmark}>
+      <button
+        title={keyHint("Bookmark", bindings.bookmark)}
+        disabled={!ready}
+        onClick={bookmark}
+      >
         <Bookmark />
       </button>
       <button
-        title="Undo last highlight"
+        title={keyHint("Undo last highlight", bindings.undo)}
         disabled={!ready || (!marks.length && !past.current.length)}
         onClick={undo}
       >
         <Undo2 />
       </button>
       <button
-        title="Redo (Ctrl+Y)"
+        title={keyHint("Redo", bindings.redo, bindings.redoAlt)}
         disabled={!ready || !future.current.length}
         onClick={redo}
       >

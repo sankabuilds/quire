@@ -63,7 +63,11 @@ export function WatchFolder({
       scanning.current = false;
     }
   }
-  const check = useEffectEvent(scan);
+  const withLock = () =>
+    navigator.locks.request("quire-library", { ifAvailable: true }, (lock) =>
+      lock ? scan() : undefined,
+    );
+  const check = useEffectEvent(withLock);
   useEffect(() => {
     void configure("current");
   }, []);
@@ -100,7 +104,7 @@ export function WatchFolder({
           </button>
           {folder && (
             <>
-              <button disabled={busy} onClick={scan}>
+              <button disabled={busy} onClick={withLock}>
                 Scan now
               </button>
               <button disabled={busy} onClick={() => configure("stop")}>

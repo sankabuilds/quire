@@ -2275,13 +2275,17 @@ dependencies = [
 
 [[package]]
 name = "quire"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "open",
  "rfd",
  "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

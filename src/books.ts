@@ -15,6 +15,8 @@ export type Mark = {
   chapter?: string;
   created?: number;
 };
+export const keyOf = (mark: Mark) =>
+  (mark.kind === "bookmark" ? "bookmark:" : "text:") + mark.value;
 export type Reading = {
   sessions?: { start: number; ms: number; from: number; to: number }[];
   status?: string;
@@ -121,6 +123,35 @@ export async function read(id: string): Promise<Blob> {
   return get("file:" + id) as Promise<Blob>;
 }
 let pending = Promise.resolve();
+export type StorageUsage = {
+  files: [string, number][];
+  total?: number;
+  reusable?: number;
+  available?: number | null;
+};
+export async function libraryStorage(books: Book[]): Promise<StorageUsage> {
+  await pending;
+  if (desktop) return invoke<StorageUsage>("library_storage");
+  const files: StorageUsage["files"] = [];
+  for (const book of books) files.push([book.id, (await read(book.id)).size]);
+  return { files };
+}
+export function compactLibrary() {
+  return navigator.locks.request("quire-library", async () => {
+    await pending;
+    return invoke<number>("compact_library");
+  });
+}
+export async function transferLibrary(restore: boolean, palette: string) {
+  return navigator.locks.request("quire-library", async () => {
+    await pending;
+    if (restore) return invoke<string | null>("restore_library");
+    return invoke<boolean>("backup_library", {
+      palette,
+      date: new Date().toISOString().slice(0, 10),
+    });
+  });
+}
 export function save(books: Book[]) {
   const rows = books.map(({ id, cover, added, ...state }) => [
     id,

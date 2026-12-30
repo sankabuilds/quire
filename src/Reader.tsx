@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { trackReading } from "./readingTime";
 import { Dictionary, Speech } from "./ReadingTools";
-import { isTauri } from "@tauri-apps/api/core";
+import { hint as keyHint, shortcutFor, useShortcuts } from "./shortcuts";
 import {
   ArrowLeft,
   BookA,
@@ -180,6 +180,7 @@ export default function Reader({
     else if (full) void toggleFullscreen();
     else close();
   });
+  const { bindings } = useShortcuts();
   const [percent, setPercent] = useState(0);
   const annotations = useAnnotations(
     viewer,
@@ -238,27 +239,27 @@ export default function Reader({
         ? undefined
         : trackReading(() => latest.current, change, controller.signal);
     function keys(e: KeyboardEvent) {
-      if (isTauri() && e.key === "F11" && e.currentTarget !== window) {
+      if (document.querySelector("dialog[open]")) return;
+      const action = shortcutFor(e, bindings);
+      if (action === "fullscreen") {
         e.preventDefault();
         if (!e.repeat) void toggleFullscreen();
         return;
       }
-      if (document.querySelector("dialog[open]")) return;
-      if (annotations.keys(e)) return;
+      if (annotations.keys(e, action)) return;
       if (e.key === "Escape") {
         escape();
         return;
       }
+      if (!view.renderer) return;
       if (
-        !view.renderer ||
-        e.altKey ||
-        e.ctrlKey ||
-        e.target instanceof HTMLSelectElement
-      )
-        return;
-      if (["ArrowRight", "PageDown", "ArrowLeft", "PageUp"].includes(e.key)) {
+        action === "next" ||
+        action === "nextAlt" ||
+        action === "previous" ||
+        action === "previousAlt"
+      ) {
         e.preventDefault();
-        if (e.key === "ArrowRight" || e.key === "PageDown") void view.next();
+        if (action === "next" || action === "nextAlt") void view.next();
         else void view.prev();
       }
     }
@@ -486,7 +487,8 @@ export default function Reader({
             <SlidersHorizontal />
           </button>
           <button
-            title="Toggle fullscreen"
+            title={keyHint("Toggle fullscreen", bindings.fullscreen)}
+            aria-label="Toggle fullscreen"
             aria-pressed={full}
             onClick={toggleFullscreen}
           >
@@ -645,10 +647,7 @@ export default function Reader({
             </div>
           ))}
           <button onClick={() => customize(defaults)}>Reset categories</button>
-          <p>
-            Alt+1–6 applies a category. Ctrl+B bookmarks your place. Ctrl+Z /
-            Ctrl+Y undoes or redoes an annotation.
-          </p>
+          <p>Change keyboard shortcuts in Settings from the library sidebar.</p>
           <div className="preference-reset">
             <button
               className="reset-all"
@@ -692,7 +691,11 @@ export default function Reader({
           <PanelTop />
         </button>
         <button
-          title="Previous page"
+          title={keyHint(
+            "Previous page",
+            bindings.previous,
+            bindings.previousAlt,
+          )}
           disabled={!ready}
           onClick={() => viewer.current?.prev()}
         >
@@ -703,7 +706,7 @@ export default function Reader({
             `${chapter || book.title} · Chapter ${percent}% · Book ${Math.round((state.progress ?? 0) * 100)}% · ${marks.length} highlight${marks.length === 1 ? "" : "s"}`}
         </span>
         <button
-          title="Next page"
+          title={keyHint("Next page", bindings.next, bindings.nextAlt)}
           disabled={!ready}
           onClick={() => viewer.current?.next()}
         >

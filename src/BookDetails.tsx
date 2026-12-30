@@ -6,10 +6,12 @@ export function Modal({
   title,
   close,
   children,
+  onKeyDown,
 }: {
   title: string;
   close: () => void;
   children: ReactNode;
+  onKeyDown?: React.KeyboardEventHandler<HTMLDialogElement>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -21,6 +23,7 @@ export function Modal({
       aria-label={title}
       ref={ref}
       onCancel={close}
+      onKeyDown={onKeyDown}
     >
       <header>
         <h2>{title}</h2>
@@ -32,6 +35,42 @@ export function Modal({
     </dialog>
   );
 }
+export function RemoveDialog({
+  books,
+  busy,
+  close,
+  confirm,
+}: {
+  books: Book[];
+  busy: boolean;
+  close: () => void;
+  confirm: () => void;
+}) {
+  return (
+    <Modal title="Remove from library?" close={close}>
+      <p>
+        Remove{" "}
+        {books.length === 1 ? `“${books[0].title}”` : `${books.length} books`}{" "}
+        and permanently delete their Quire copies, notes, highlights, reviews,
+        reading sessions and progress? Original files stay on disk.
+      </p>
+      <div className="tools">
+        <button onClick={close}>Cancel</button>
+        <button
+          className="danger"
+          disabled={busy}
+          onClick={() => {
+            confirm();
+            close();
+          }}
+        >
+          Confirm removal
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 export function BookDetails({
   book,
   shelves,

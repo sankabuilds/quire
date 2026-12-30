@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { ArrowUpRight, Download, Pencil, Search, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  Download,
+  Pencil,
+  Search,
+  Upload,
+  X,
+} from "lucide-react";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
-import type { Book, Kind, Mark } from "./books";
+import { keyOf, type Book, type Kind, type Mark } from "./books";
+import { planImport } from "./annotationImport";
+import { highlights, hint, useShortcuts } from "./shortcuts";
 
 export const kinds: Record<Kind, string> = {
   highlight: "Highlight",
@@ -20,8 +29,6 @@ export const defaults = [
   { name: "Question", hex: "#ec8051" },
 ];
 export type Palette = typeof defaults;
-export const keyOf = (mark: Mark) =>
-  (mark.kind === "bookmark" ? "bookmark:" : "text:") + mark.value;
 
 function Markdown({ text }: { text: string }) {
   const html = DOMPurify.sanitize(marked.parse(text, { async: false }), {
@@ -59,12 +66,13 @@ export function Swatches({
   active?: number;
   choose: (i: number) => void;
 }) {
+  const { bindings } = useShortcuts();
   return (
     <div className="swatches">
       {palette.map(({ name, hex }, i) => (
         <button
           key={i}
-          title={`${name} (Alt+${i + 1})`}
+          title={hint(name, bindings[highlights[i]])}
           aria-label={name}
           aria-pressed={active === i}
           style={{ background: hex }}
@@ -197,11 +205,13 @@ export function Dashboard({
   books,
   palette,
   update,
+  importBooks,
   open,
 }: {
   books: Book[];
   palette: Palette;
   update: (b: Book) => void;
+  importBooks: (changes: Book[]) => Promise<void>;
   open: (b: Book) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -210,6 +220,41 @@ export function Dashboard({
   const [kind, setKind] = useState("");
   const [date, setDate] = useState("");
   const [status, setStatus] = useState("");
+  const picker = useRef<HTMLInputElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [plan, setPlan] = useState<Awaited<ReturnType<typeof planImport>>>();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function preview(file: File) {
+    setStatus("");
+    setError("");
+    setPlan(undefined);
+    setBusy(true);
+    dialog.current?.showModal();
+    try {
+      setPlan(await planImport(file, books, palette));
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function applyImport() {
+    if (!plan || !plan.count || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await importBooks(plan.changes);
+      setStatus(
+        `Imported ${plan.count} ${plan.count === 1 ? "annotation" : "annotations"}.`,
+      );
+      dialog.current?.close();
+    } catch (e) {
+      setError(`Could not save annotations: ${e}`);
+    } finally {
+      setBusy(false);
+    }
+  }
   const [edit, setEdit] = useState<{ book: Book; mark: Mark }>();
   const rows = books
     .filter((book) => !id || id === book.id)
@@ -328,6 +373,21 @@ export function Dashboard({
         <span style={{ marginRight: "auto" }}>
           {rows.length} {rows.length === 1 ? "annotation" : "annotations"}
         </span>
+        <input
+          ref={picker}
+          type="file"
+          accept=".json,application/json"
+          aria-label="Annotation file"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void preview(file);
+          }}
+        />
+        <button onClick={() => picker.current?.click()}>
+          <Upload /> Import JSON
+        </button>
         <button disabled={!rows.length} onClick={() => exportRows("md")}>
           <Download />
           Markdown
@@ -338,6 +398,67 @@ export function Dashboard({
         </button>
       </div>
       <p role="status">{status}</p>
+      <dialog
+        ref={dialog}
+        className="editor annotation-import"
+        aria-label="Import annotations"
+        onCancel={(e) => {
+          if (busy) e.preventDefault();
+        }}
+        onClose={() => setPlan(undefined)}
+      >
+        <h2>Import annotations</h2>
+        {busy && (
+          <p role="status">{plan ? "Saving…" : "Checking annotations…"}</p>
+        )}
+        {error && <p role="alert">{error}</p>}
+        {plan && (
+          <>
+            <p>
+              <strong>
+                {plan.count} new{" "}
+                {plan.count === 1 ? "annotation" : "annotations"}
+              </strong>{" "}
+              across {plan.changes.length}{" "}
+              {plan.changes.length === 1 ? "book" : "books"}.
+            </p>
+            {!!plan.count && (
+              <ul>
+                {plan.changes.map((b) => (
+                  <li key={b.id}>
+                    {b.title} — {b.author}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p>
+              Skipped: {plan.duplicates} {plan.duplicates === 1 ? "duplicate" : "duplicates"}, {plan.missing} without a
+              matching book, {plan.invalid} invalid.
+            </p>
+            {!!plan.missing && (
+              <p>
+                Add the same original EPUBs to your library, then import again.
+              </p>
+            )}
+            <p>
+              Existing notes and marks stay unchanged. Categories use your local
+              palette.
+            </p>
+          </>
+        )}
+        <div className="tools">
+          <button disabled={busy} onClick={() => dialog.current?.close()}>
+            Cancel
+          </button>
+          <button
+            className="primary"
+            disabled={busy || !plan?.count}
+            onClick={applyImport}
+          >
+            Import annotations
+          </button>
+        </div>
+      </dialog>
       {!rows.length && (
         <p>
           No annotations here yet. Select a passage while reading or change your
