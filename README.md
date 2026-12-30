@@ -1,4 +1,8 @@
-# Quire
+<h1 align="center">
+  <img src="public/quire.svg" width="96" height="96" alt="">
+  <br>
+  Quire
+</h1>
 
 Read EPUBs offline on Windows. Organize books on shelves, highlight passages, and search notes across your library. Quire keeps your books and reading history on your device. No account or subscription required.
 
