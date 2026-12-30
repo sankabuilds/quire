@@ -89,6 +89,13 @@ function style(
     html,body { background:${theme.getPropertyValue("--paper")} !important; font-size:${size}px !important }
     body,body * {color:${theme.getPropertyValue("--ink")} !important; font-family:"${font} Variable",serif !important}
     body,p,li {line-height:${settings.line} !important}
+    p,li,blockquote {
+      text-wrap-style:pretty;
+      hyphens:none !important;
+      word-break:normal !important;
+      overflow-wrap:break-word !important;
+    }
+    p + p {margin-block-start:1em !important}
     p,li {font-size:1rem !important}
     a {text-decoration:underline}
     pre,code {font-family:monospace !important}

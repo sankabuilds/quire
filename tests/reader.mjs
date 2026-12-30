@@ -56,7 +56,9 @@ async function fixture(version) {
       xhtml(
         `<h1>${id}</h1><script>parent.bookScript=true</script><img src="https://example.invalid/test.png"/><img src="cover.png"/>` +
           `<p>Some words to select and highlight in a book.</p><p>Perpetuating a habit.</p>` +
-          `<p>Some words to select and highlight in a book.</p>`.repeat(138),
+          `<p>Some words to select and highlight in a book.</p>`.repeat(138) +
+          `<p class="spacing" style="text-align:justify;width:14em;word-break:break-all;hyphens:auto">Short words exploration/discovery and more text.</p>` +
+          `<p class="oversize" style="width:14em">${"W".repeat(35)}</p>`,
       ),
     );
   return {
@@ -188,6 +190,28 @@ try {
             `${localStorage.font || "Literata"} Variable`,
           ) && style.fontSize === `${localStorage.size || 20}px`
         );
+      });
+      const spacing = await page.evaluate(() => {
+        const view = document.querySelector("foliate-view");
+        const { doc } = view.renderer.getContents()[0];
+        const paragraph = doc.querySelector(".spacing");
+        const style = doc.defaultView.getComputedStyle(paragraph);
+        const oversize = doc.querySelector(".oversize");
+        const range = doc.createRange();
+        range.setStart(paragraph.firstChild, "Short words ".length);
+        range.setEnd(paragraph.firstChild, "Short words exploration/discovery".length);
+        return {
+          lines: range.getClientRects().length,
+          align: style.textAlign,
+          hyphens: style.hyphens,
+          overflow: oversize.scrollWidth > oversize.clientWidth,
+        };
+      });
+      assert.deepEqual(spacing, {
+        lines: 1,
+        align: "justify",
+        hyphens: "none",
+        overflow: false,
       });
       if (v === 2) {
         const preferences = page.getByTitle("Reading preferences");
