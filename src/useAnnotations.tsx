@@ -179,24 +179,37 @@ export function useAnnotations(
     }
     const frame =
       range.startContainer.ownerDocument?.defaultView?.frameElement?.getBoundingClientRect();
-    const rect = range.getClientRects()[0] ?? range.getBoundingClientRect();
-    if (!frame) return;
-    const y = rect.top + frame.top;
-    const below = y < innerHeight - (rect.bottom + frame.top);
+    const pages = viewer.current?.getBoundingClientRect();
+    if (!frame || !pages) return;
+    // A selection can span lines, inline elements and offscreen page columns.
+    let top = pages.bottom;
+    let bottom = pages.top;
+    let left = pages.right;
+    let right = pages.left;
+    for (const rect of range.getClientRects()) {
+      const x1 = Math.max(pages.left, frame.left + rect.left);
+      const x2 = Math.min(pages.right, frame.left + rect.right);
+      const y1 = Math.max(pages.top, frame.top + rect.top);
+      const y2 = Math.min(pages.bottom, frame.top + rect.bottom);
+      if (x1 >= x2 || y1 >= y2) continue;
+      top = Math.min(top, y1);
+      bottom = Math.max(bottom, y2);
+      left = Math.min(left, x1);
+      right = Math.max(right, x2);
+    }
+    if (bottom <= top) {
+      setPopup(undefined);
+      return;
+    }
+    const below = innerHeight - bottom >= top;
     setPopup((previous) => ({
       mark,
       below,
       define:
         !!singleWord(mark.quote) &&
         (define || (previous?.mark.value === mark.value && previous.define)),
-      left: Math.max(
-        265,
-        Math.min(innerWidth - 265, frame.left + rect.left + rect.width / 2),
-      ),
-      top: Math.max(
-        8,
-        Math.min(innerHeight - 70, below ? frame.top + rect.bottom + 8 : y - 8),
-      ),
+      left: Math.max(265, Math.min(innerWidth - 265, (left + right) / 2)),
+      top: below ? Math.min(innerHeight - 52, bottom + 8) : Math.max(52, top - 8),
     }));
   });
   const onClick = useEffectEvent((value: string) => {

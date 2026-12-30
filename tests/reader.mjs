@@ -368,6 +368,37 @@ try {
       await card.getByText("perpetuate", { exact: true }).waitFor();
       await card.getByRole("checkbox").uncheck();
       await page.keyboard.press("Escape");
+      await card.waitFor({ state: "hidden" });
+      for (const edge of ["top", "bottom"]) {
+        const bounds = await page.evaluate((edge) => {
+          const view = document.querySelector("foliate-view");
+          const { doc } = view.renderer.getContents()[0];
+          const frame = doc.defaultView.frameElement.getBoundingClientRect();
+          const pages = view.getBoundingClientRect();
+          const visible = [...doc.querySelectorAll("p")].filter((p) => {
+            const box = p.getBoundingClientRect();
+            return box.top + frame.top >= pages.top &&
+              box.bottom + frame.top <= pages.bottom &&
+              box.left + frame.left >= pages.left &&
+              box.left + frame.left < pages.right;
+          });
+          const group = edge === "top" ? visible.slice(0, 3) : visible.slice(-3);
+          const first = group[0].firstChild;
+          const last = group[2].firstChild;
+          const selection = doc.getSelection();
+          if (edge === "top") selection.setBaseAndExtent(first, 0, last, 10);
+          else selection.setBaseAndExtent(last, 10, first, 0);
+          const box = selection.getRangeAt(0).getBoundingClientRect();
+          return { top: frame.top + box.top, bottom: frame.top + box.bottom };
+        }, edge);
+        const toolbar = page.getByRole("toolbar");
+        await toolbar.waitFor();
+        const rect = await toolbar.boundingBox();
+        if (edge === "top") assert.ok(rect.y >= bounds.bottom);
+        else assert.ok(rect.y + rect.height <= bounds.top);
+        await page.keyboard.press("Escape");
+        await toolbar.waitFor({ state: "hidden" });
+      }
     }
     const select = async (index = 0) => {
       await page.evaluate((i) => {
