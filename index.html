@@ -5,10 +5,15 @@
     <link rel="icon" type="image/svg+xml" href="/quire.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Quire</title>
+    <link rel="stylesheet" href="/splash.css" />
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="splash" role="status" aria-label="Opening Quire">
+      <img src="/quire.svg" width="80" height="80" alt="" />
+      Quire
+    </div>
+    <div id="root" inert></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

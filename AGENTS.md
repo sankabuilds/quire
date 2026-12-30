@@ -26,6 +26,10 @@ Quire is a Windows-first, GPL-3.0-only desktop reader for people who read and an
 
 ## Working conventions
 
+Desktop fullscreen belongs to `App.tsx` across reader and library navigation. Keep the initial HTML splash background aligned with the Tauri window color and release the inert root after startup, including on library load errors.
+
+Keep styles in `index.html` external. An inline style block triggers a Tauri style nonce in packaged builds, which blocks Foliate's injected pagination and typography styles. Verify actual chapter fonts and widths in a disposable desktop build after startup changes.
+
 Keep web search user-initiated with no preselected engine. `WebSearch.tsx` and the desktop `search_web` command validate HTTPS templates with a single `{query}` parameter value. Encode the selection separately and never accept search templates from book content.
 
 Follow existing functional components, typed hooks and colocated types. Clean up document listeners and Foliate resources on navigation. Match surrounding formatting and run rustfmt. Reuse `src/App.css` theme tokens, Lucide icons and locally bundled Fontsource fonts. Check keyboard focus, both themes, reduced motion and the 800 × 560 minimum window. Document permission and migration changes. Keep private books and reading data out of fixtures, logs and screenshots.

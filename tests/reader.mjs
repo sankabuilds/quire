@@ -88,8 +88,35 @@ try {
     return route.abort();
   });
   page.setDefaultTimeout(20000);
-  if (!native)
-    await page.goto(process.env.QUIRE_TEST_URL ?? "http://localhost:1420");
+  if (!native) {
+    // Hold the entry module so the initial HTML can be checked before React.
+    let resume;
+    const gate = new Promise((resolve) => {
+      resume = resolve;
+    });
+    await page.route(
+      "**/src/main.tsx*",
+      async (route) => {
+        await gate;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    await page.goto(process.env.QUIRE_TEST_URL ?? "http://localhost:1420", {
+      waitUntil: "commit",
+    });
+    if (!process.env.QUIRE_TEST_URL) {
+      await page.locator("#splash").waitFor();
+      assert.equal(
+        await page.locator("#root").evaluate((el) => el.inert),
+        true,
+      );
+    }
+    resume();
+    await page.waitForLoadState("load");
+  }
+  await page.locator("#splash").waitFor({ state: "detached" });
+  assert.equal(await page.locator("#root").evaluate((el) => el.inert), false);
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
   const chapter = (title) =>
@@ -135,6 +162,17 @@ try {
         .filter({ hasText: `Test ${v}` })
         .click();
       await chapter("First");
+      await page.waitForFunction(() => {
+        const doc = document
+          .querySelector("foliate-view")
+          .renderer.getContents()[0].doc;
+        const style = doc.defaultView.getComputedStyle(doc.querySelector("p"));
+        return (
+          style.fontFamily.includes(
+            `${localStorage.font || "Literata"} Variable`,
+          ) && style.fontSize === `${localStorage.size || 20}px`
+        );
+      });
       if (v === 2) {
         const preferences = page.getByTitle("Reading preferences");
         const slider = page.getByRole("slider", { name: /Paragraph width/ });

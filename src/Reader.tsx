@@ -2,7 +2,6 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { trackReading } from "./readingTime";
 import { Dictionary, Speech } from "./ReadingTools";
 import { isTauri } from "@tauri-apps/api/core";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   ArrowLeft,
   BookA,
@@ -97,12 +96,16 @@ function style(
 }
 
 export default function Reader({
+  full,
+  toggleFullscreen,
   book,
   close,
   update,
   palette,
   customize,
 }: {
+  full: boolean;
+  toggleFullscreen: () => Promise<void>;
   book: Book;
   close: () => void;
   update: (book: Book) => void;
@@ -167,18 +170,6 @@ export default function Reader({
       document.removeEventListener("focusin", outside);
     };
   }, [typeOpen]);
-  const [full, setFull] = useState(false);
-  async function toggleFullscreen() {
-    try {
-      if (isTauri()) {
-        await getCurrentWindow().setFullscreen(!full);
-        setFull(!full);
-      } else if (full) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
-    } catch {
-      setHint("Fullscreen unavailable.");
-    }
-  }
   const escape = useEffectEvent(() => {
     if (speech) setSpeech(undefined);
     else if (typeOpen) {
@@ -214,18 +205,6 @@ export default function Reader({
     setHint("Reading preferences restored.");
   }
   useEffect(() => {
-    if (isTauri())
-      return () => {
-        void getCurrentWindow().setFullscreen(false);
-      };
-    const sync = () => setFull(!!document.fullscreenElement);
-    document.addEventListener("fullscreenchange", sync);
-    return () => {
-      document.removeEventListener("fullscreenchange", sync);
-      if (document.fullscreenElement) void document.exitFullscreen();
-    };
-  }, []);
-  useEffect(() => {
     const view = viewer.current;
     if (!view) return;
     for (const mark of latest.current.marks ?? [])
@@ -259,6 +238,11 @@ export default function Reader({
         ? undefined
         : trackReading(() => latest.current, change, controller.signal);
     function keys(e: KeyboardEvent) {
+      if (isTauri() && e.key === "F11" && e.currentTarget !== window) {
+        e.preventDefault();
+        if (!e.repeat) void toggleFullscreen();
+        return;
+      }
       if (document.querySelector("dialog[open]")) return;
       if (annotations.keys(e)) return;
       if (e.key === "Escape") {

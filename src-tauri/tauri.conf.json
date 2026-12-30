@@ -13,6 +13,8 @@
     "windows": [
       {
         "title": "Quire",
+        "maximized": true,
+        "backgroundColor": "#183e35",
         "dragDropEnabled": false,
         "width": 1240,
         "height": 820,

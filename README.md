@@ -27,6 +27,8 @@ Choose **Reading preferences → Reset all reading preferences → Restore defau
 
 ## Advanced reading tools in v0.5.0
 
+Quire opens maximized on Windows, with the title bar and window controls visible. Use **F11** or the fullscreen button in the reading toolbar to toggle fullscreen. **Esc** exits fullscreen after dismissing open reader controls.
+
 - Select a word or phrase and click the **Search web** globe beside Copy. On first use, choose Bing, Brave Search, DuckDuckGo, Google or a custom HTTPS search URL such as `https://example.org/search?q={query}`. No engine is preselected. **Save and search** opens the selection (up to 500 characters) in your default browser and remembers the engine across books. Change it under **Reading preferences → Search engine**. Web search works independently of the online dictionary setting.
 
 - Double-click an English word to see its definition next to the selection. The annotation toolbar stays available. Press Escape or click outside to dismiss. You can also select a word and choose **Define**, or open **Dictionary** in the footer and type a word.

@@ -1,0 +1,33 @@
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 18px;
+  background: #183e35;
+  color: #fff7df;
+  font:
+    48px/1 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+}
+#splash::after {
+  content: "";
+  width: 96px;
+  height: 3px;
+  border-radius: 3px;
+  background: #daa76b;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #splash::after {
+    animation: loading 1s ease-in-out infinite alternate;
+  }
+  @keyframes loading {
+    from {
+      transform: scaleX(0.25);
+      opacity: 0.5;
+    }
+  }
+}

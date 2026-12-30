@@ -12,6 +12,7 @@ import {
   Sun,
 } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   add,
   catalog,
@@ -76,6 +77,46 @@ export default function App() {
   const [confirm, setConfirm] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(true);
+  const [full, setFull] = useState(false);
+  async function toggleFullscreen() {
+    try {
+      if (isTauri()) {
+        const win = getCurrentWindow();
+        const next = !(await win.isFullscreen());
+        await win.setFullscreen(next);
+        setFull(next);
+      } else if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      setMessage("Fullscreen unavailable.");
+    }
+  }
+  useEffect(() => {
+    if (!isTauri()) {
+      const sync = () => setFull(!!document.fullscreenElement);
+      document.addEventListener("fullscreenchange", sync);
+      return () => document.removeEventListener("fullscreenchange", sync);
+    }
+    void getCurrentWindow().isFullscreen().then(setFull);
+  }, []);
+  useEffect(() => {
+    if (!isTauri()) return;
+    function keys(e: KeyboardEvent) {
+      if (
+        e.key === "F11" ||
+        (e.key === "Escape" &&
+          !current &&
+          full &&
+          !document.querySelector("dialog[open]") &&
+          !(e.target instanceof HTMLInputElement))
+      ) {
+        e.preventDefault();
+        if (!e.repeat) void toggleFullscreen();
+      }
+    }
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, [current, full]);
   const [drag, setDrag] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const last = books.reduce<Book | undefined>(
@@ -83,14 +124,41 @@ export default function App() {
     undefined,
   );
   useEffect(() => {
+    let active = true;
     Promise.all([catalog(), shelves()])
       .then(([items, groups]) => {
+        if (!active) return;
         setBooks(items);
         setCollections(groups);
       })
-      .catch((e) => setMessage(String(e)))
-      .finally(() => setBusy(false));
+      .catch((e) => {
+        if (active) setMessage(String(e));
+      })
+      .finally(() => {
+        if (active) setBusy(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
+  useEffect(() => {
+    const splash = document.getElementById("splash");
+    if (busy || !splash) return;
+    let active = true;
+    const frame = requestAnimationFrame(async () => {
+      await document.fonts.ready;
+      if (!active) return;
+      document.getElementById("root")!.inert = false;
+      splash.style.pointerEvents = "none";
+      if (matchMedia("(prefers-reduced-motion: no-preference)").matches)
+        await splash.animate([{ opacity: 1 }, { opacity: 0 }], 200).finished;
+      splash.remove();
+    });
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+    };
+  }, [busy]);
   async function importFiles(files: File[]) {
     if (busy || !files.length) return;
     setBusy(true);
@@ -179,6 +247,8 @@ export default function App() {
     return (
       <Suspense fallback={<p role="status">Opening book…</p>}>
         <Reader
+          full={full}
+          toggleFullscreen={toggleFullscreen}
           palette={palette}
           customize={(next) => {
             setPalette(next);
