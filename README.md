@@ -6,13 +6,13 @@
 
 Read EPUBs offline on Windows. Organize books on shelves, highlight passages, and search notes across your library. Quire keeps your books and reading history on your device. No account or subscription required.
 
-[Download v0.6.4 beta for Windows x64](https://github.com/sankabuilds/quire/releases/download/v0.6.4/Quire_0.6.4_x64_en-US.msi) · [Release notes and SHA-256](https://github.com/sankabuilds/quire/releases/tag/v0.6.4) · [Report a bug or suggest a feature](https://github.com/sankabuilds/quire/issues/new/choose)
+[Download v0.6.5 beta for Windows x64](https://github.com/sankabuilds/quire/releases/download/v0.6.5/Quire_0.6.5_x64_en-US.msi) · [Release notes and SHA-256](https://github.com/sankabuilds/quire/releases/tag/v0.6.5) · [Report a bug or suggest a feature](https://github.com/sankabuilds/quire/issues/new/choose)
 
 ![Quire’s online dictionary showing the pronunciation and definition of “starlight” beside the selected word](docs/reading-beta.png)
 
 ## Install the public beta
 
-1. Close Quire if it’s running. Download the MSI above. **The installer is unsigned.** Windows may show an unknown publisher warning. To check the download, run `Get-FileHash .\Quire_0.6.4_x64_en-US.msi` in PowerShell in your download folder and compare it with the release checksum. Stop if they differ.
+1. Close Quire if it’s running. Download the MSI above. **The installer is unsigned.** Windows may show an unknown publisher warning. To check the download, run `Get-FileHash .\Quire_0.6.5_x64_en-US.msi` in PowerShell in your download folder and compare it with the release checksum. Stop if they differ.
 2. Run the MSI. Quire uses Microsoft Edge WebView2. If the runtime is missing, installation may require an internet connection.
 3. Choose **Add books** or drop a DRM-free, reflowable EPUB 2 or 3 onto Home or Library. Select text to add a highlight or note. Open **Annotations** to search or export your work.
 
@@ -61,7 +61,7 @@ SQLite can reuse space after books are removed. **Compact library** returns unus
 
 ### Reading
 
-Use the contents button, arrows or Page Up/Down to navigate. The three layout buttons switch between one page, two pages on wide windows, and continuous scrolling. Select **Aa** to preview fonts and adjust text size. Open **Reading preferences** to adjust paper color, paragraph width, margins, line spacing and the six category names and colors. Category settings apply across books.
+Use the contents button, arrows or Page Up/Down to navigate. The three layout buttons switch between one page, two pages on wide windows, and continuous scrolling. Select **Aa** to preview fonts and adjust text size. Open **Reading preferences** to adjust paper color, paragraph width, margins, line spacing and the six category names and colors. Paper color applies only to the book pages. Panels and controls follow the app theme. Category settings apply across books.
 
 **Auto-hide toolbar** is off by default. Enable it in Reading preferences to reclaim reading space. Move the pointer to the top edge or use the footer button to reveal the toolbar. Open panels keep the toolbar visible.
 
