@@ -66,4 +66,6 @@ These mirror Windows CI. Run the reader suite separately for UI, rendering and p
 
 Keep versions aligned in npm, Cargo, their lockfiles and `tauri.conf.json`. Pushing a `vX.Y.Z` tag runs Windows MSI in GitHub Actions. It builds the tagged source and stages a draft prerelease with an unsigned x64 MSI and SHA-256 in the notes. Manual dispatch accepts an existing tag and leaves existing releases unchanged. Verify the artifact and review the release notes before publication. Do not publish without authorization.
 
+Download each release MSI only once for local verification. Reuse the verified file, check public availability with an anonymous HEAD request, and give the user the local installer path.
+
 About Quire loads offline notices from `src/notices.json`. Regenerate with `npm run licenses` after dependency changes. Review the explicit vendored and shared licenses in `scripts/licenses.mjs`, especially when targeting platforms beyond Windows x64. CI checks the snapshot.
