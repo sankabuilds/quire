@@ -1,17 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Definition } from "./Definition";
+import { LookupHistory } from "./LookupHistoryPanel";
 
 export function Dictionary({
   initial,
+  book,
   close,
 }: {
   initial: string;
+  book: string;
   close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState(initial.trim().slice(0, 80));
   const [submitted, setSubmitted] = useState(query);
+  const [preview, setPreview] = useState(false);
+  const [request, setRequest] = useState(0);
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -30,6 +35,8 @@ export function Dictionary({
         className="lookup-search"
         onSubmit={(e) => {
           e.preventDefault();
+          setPreview(false);
+          setRequest((n) => n + 1);
           setSubmitted(query);
         }}
       >
@@ -42,6 +49,7 @@ export function Dictionary({
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
+            setPreview(true);
             setSubmitted(
               localStorage.onlineDictionary === "on" ? "" : e.target.value,
             );
@@ -49,7 +57,13 @@ export function Dictionary({
         />
         <button type="submit">Look up</button>
       </form>
-      <Definition query={submitted} />
+      <Definition
+        key={request}
+        query={submitted}
+        book={book}
+        preview={preview}
+      />
+      <LookupHistory />
     </dialog>
   );
 }

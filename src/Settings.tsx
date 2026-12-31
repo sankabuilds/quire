@@ -5,6 +5,7 @@ import { transferLibrary, type Book } from "./books";
 import type { Palette } from "./Annotations";
 import { ShortcutSettings } from "./shortcuts";
 import { Storage } from "./Storage";
+import { LookupHistory } from "./LookupHistoryPanel";
 
 export default function Settings({
   books,
@@ -107,6 +108,10 @@ export default function Settings({
         )}
       </section>
       <Storage {...{ books, busy, remove }} />
+      <section>
+        <h2>Dictionary history</h2>
+        <LookupHistory />
+      </section>
       <section>
         <h2>Appearance & reading</h2>
         <p>Changes save automatically on this device and apply across books.</p>

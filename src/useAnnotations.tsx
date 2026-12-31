@@ -209,7 +209,9 @@ export function useAnnotations(
         !!singleWord(mark.quote) &&
         (define || (previous?.mark.value === mark.value && previous.define)),
       left: Math.max(265, Math.min(innerWidth - 265, (left + right) / 2)),
-      top: below ? Math.min(innerHeight - 52, bottom + 8) : Math.max(52, top - 8),
+      top: below
+        ? Math.min(innerHeight - 52, bottom + 8)
+        : Math.max(52, top - 8),
     }));
   });
   const onClick = useEffectEvent((value: string) => {
@@ -335,7 +337,11 @@ export function useAnnotations(
               }}
               onMouseDown={(e) => e.preventDefault()}
             >
-              <Definition key={popup.mark.value} query={popup.mark.quote} />
+              <Definition
+                key={popup.mark.value}
+                query={popup.mark.quote}
+                book={book.title}
+              />
             </section>
           )}
           <div

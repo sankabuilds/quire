@@ -6,6 +6,7 @@ import {
   Uint8ArrayReader,
 } from "@zip.js/zip.js";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import manifest from "../package.json" with { type: "json" };
 
 async function fixture(version) {
@@ -160,6 +161,13 @@ try {
     await page.locator(".book").nth(1).waitFor();
     assert.equal(await page.locator(".cover img").count(), 2);
     await click("Settings");
+    if (!native) {
+      const recording = page.getByLabel(
+        "Save dictionary lookups on this device",
+      );
+      assert.equal(await recording.isChecked(), false);
+      await recording.check();
+    }
     await page.getByText("EPUBs by size (2)").click();
     await page.locator(".storage li").nth(1).waitFor();
     if (files[0].buffer.length !== files[1].buffer.length) {
@@ -199,7 +207,10 @@ try {
         const oversize = doc.querySelector(".oversize");
         const range = doc.createRange();
         range.setStart(paragraph.firstChild, "Short words ".length);
-        range.setEnd(paragraph.firstChild, "Short words exploration/discovery".length);
+        range.setEnd(
+          paragraph.firstChild,
+          "Short words exploration/discovery".length,
+        );
         return {
           lines: range.getClientRects().length,
           align: style.textAlign,
@@ -377,12 +388,15 @@ try {
           const pages = view.getBoundingClientRect();
           const visible = [...doc.querySelectorAll("p")].filter((p) => {
             const box = p.getBoundingClientRect();
-            return box.top + frame.top >= pages.top &&
+            return (
+              box.top + frame.top >= pages.top &&
               box.bottom + frame.top <= pages.bottom &&
               box.left + frame.left >= pages.left &&
-              box.left + frame.left < pages.right;
+              box.left + frame.left < pages.right
+            );
           });
-          const group = edge === "top" ? visible.slice(0, 3) : visible.slice(-3);
+          const group =
+            edge === "top" ? visible.slice(0, 3) : visible.slice(-3);
           const first = group[0].firstChild;
           const last = group[2].firstChild;
           const selection = doc.getSelection();
@@ -470,6 +484,24 @@ try {
       });
     }
     await page.getByTitle("Define").click();
+    if (!native) {
+      const viewport = page.viewportSize();
+      for (const size of [{ width: 800, height: 560 }, { width: 1240, height: 820 }]) {
+        await page.setViewportSize(size);
+        const boxes = await page.locator('.dictionary input[type="checkbox"]').evaluateAll(
+          (inputs) => inputs.map((input) => {
+            const { x, width } = input.getBoundingClientRect();
+            const label = input.closest("label");
+            return { x, width, singleLine: label.clientHeight <= 24 };
+          }),
+        );
+        assert.equal(boxes.length, 2);
+        assert.equal(boxes[1].width, 16);
+        assert.equal(boxes[0].x, boxes[1].x);
+        assert.ok(boxes[1].singleLine);
+      }
+      await page.setViewportSize(viewport);
+    }
     assert.equal(
       await page.getByLabel("English word").inputValue(),
       "Some words",
@@ -479,6 +511,19 @@ try {
       .locator(".dictionary p")
       .filter({ hasText: "collection of sheets" })
       .waitFor();
+    if (!native) {
+      await click("View lookup history");
+      const history = page.getByRole("list", { name: "Saved lookups" });
+      await history
+        .getByText("perpetuating", { exact: true })
+        .first()
+        .waitFor();
+      assert.equal(await history.locator("li").count(), 2);
+      await page.getByLabel("English word").press("Enter");
+      await history.getByText("book", { exact: true }).waitFor();
+      await page.getByLabel("Save dictionary lookups on this device").uncheck();
+      await click("Look up");
+    }
     await page.getByLabel("English word").fill("zzzzmissing");
     await page.getByText(/No entry found/).waitFor();
     await page.getByTitle("Close dictionary").click();
@@ -590,7 +635,6 @@ try {
     await page.getByRole("searchbox").fill("strong");
     await page.getByText("1 annotation", { exact: true }).waitFor();
     if (!native) {
-      const { readFile } = await import("node:fs/promises");
       let exported;
       for (const format of ["JSON", "Markdown"]) {
         const download = page.waitForEvent("download");
@@ -829,7 +873,6 @@ try {
     assert.equal(await form.getByLabel("Review").inputValue(), "My review");
     await form.getByText("Use original cover").waitFor();
     if (!native) {
-      const { readFile } = await import("node:fs/promises");
       const download = page.waitForEvent("download");
       await click("Export EPUB");
       assert.deepEqual(
@@ -923,6 +966,41 @@ try {
       );
       await click("Settings");
       await page.getByRole("heading", { name: "Library backup" }).waitFor();
+      await click("View lookup history");
+      await page.getByText("3 lookups", { exact: true }).waitFor();
+      for (const format of ["CSV", "JSON"]) {
+        const pending = page.waitForEvent("download");
+        await click(`Export ${format}`);
+        const file = await pending;
+        const data = await readFile(await file.path(), "utf8");
+        assert.doesNotMatch(
+          data,
+          /collection of sheets|They perpetuate the tradition/,
+        );
+        if (format === "JSON") {
+          const rows = JSON.parse(data);
+          assert.deepEqual(
+            rows.map((row) => row.word),
+            ["book", "perpetuating", "perpetuating"],
+          );
+          assert.equal(rows[0].book, "Test 3");
+          for (const row of rows) {
+            assert.deepEqual(Object.keys(row), ["word", "book", "lookedUpAt"]);
+            assert.ok(Number.isFinite(Date.parse(row.lookedUpAt)));
+          }
+        } else {
+          assert.equal(
+            data.trimStart().split("\r\n")[0],
+            "word,book,lookedUpAt",
+          );
+          assert.match(data, /"book","Test 3"/);
+        }
+      }
+      await click("Clear history");
+      await click("Cancel");
+      await click("Clear history");
+      await click("Delete all lookups");
+      await page.getByText("No saved lookups yet.").waitFor();
       await click("About Quire");
       await page
         .getByText(`Version ${manifest.version} · Browser preview`)

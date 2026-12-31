@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { saveLookup } from "./lookupHistory";
 
 type Sense = { definition: string; tags?: string[]; examples?: string[] };
 type Entry = {
@@ -105,19 +106,53 @@ async function offlineLookup(
   const head = candidates.find((key) => typeof entries[key] === "string");
   return {
     head: head ?? word,
-    offline: head ? entries[head] : "No entry found. Try another spelling.",
+    offline: head ? entries[head] : undefined,
   };
 }
 
-export function Definition({ query }: { query: string }) {
+export function Definition({
+  query,
+  book,
+  preview = false,
+}: {
+  query: string;
+  book: string;
+  preview?: boolean;
+}) {
   const [online, setOnline] = useState(localStorage.onlineDictionary === "on");
   const [result, setResult] = useState<Result>();
+  const recorded = useRef(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const word = singleWord(query);
   useEffect(() => {
     setResult(undefined);
+    setSaveFailed(false);
     if (!word) return;
     const controller = new AbortController();
     const { signal } = controller;
+    const recording = localStorage.lookupRecording;
+    function show(answer: Result) {
+      if (signal.aborted) return;
+      setResult(answer);
+      if (
+        (!answer.entries && !answer.offline) ||
+        preview ||
+        recorded.current ||
+        !recording ||
+        recording !== localStorage.lookupRecording
+      )
+        return;
+      // Switching sources in the same popup is still one lookup.
+      recorded.current = true;
+      void saveLookup({
+        word,
+        book,
+        lookedUpAt: new Date().toISOString(),
+      }).catch(() => {
+        recorded.current = false;
+        if (!signal.aborted) setSaveFailed(true);
+      });
+    }
     const timer = setTimeout(async () => {
       if (online) {
         try {
@@ -125,7 +160,7 @@ export function Definition({ query }: { query: string }) {
             word,
             AbortSignal.any([signal, AbortSignal.timeout(5000)]),
           );
-          if (!signal.aborted) setResult(answer);
+          show(answer);
           return;
         } catch {
           if (signal.aborted) return;
@@ -133,7 +168,7 @@ export function Definition({ query }: { query: string }) {
       }
       try {
         const answer = await offlineLookup(word, signal);
-        if (!signal.aborted) setResult(answer);
+        show(answer);
       } catch {
         if (!signal.aborted)
           setResult({ head: word, offline: "Dictionary unavailable." });
@@ -143,7 +178,7 @@ export function Definition({ query }: { query: string }) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [word, online]);
+  }, [word, online, book, preview]);
   const ipa = result?.entries?.[0].pronunciations?.find(
     (p) => p.type === "ipa",
   )?.text;
@@ -163,6 +198,7 @@ export function Definition({ query }: { query: string }) {
           ? "Online · FreeDictionaryAPI.com"
           : "Send words to FreeDictionaryAPI.com"}
       </label>
+      {saveFailed && <small role="alert">Could not save this lookup.</small>}
       <div aria-live="polite">
         {!word ? (
           <p>Enter one English word.</p>
@@ -226,7 +262,9 @@ export function Definition({ query }: { query: string }) {
                 <div className="lookup-source">
                   {online && "Online lookup unavailable · "}Webster’s · Offline
                 </div>
-                <p>{result.offline}</p>
+                <p>
+                  {result.offline ?? "No entry found. Try another spelling."}
+                </p>
               </>
             )}
           </>

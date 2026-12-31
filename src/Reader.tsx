@@ -513,7 +513,11 @@ export default function Reader({
       <div className="pages" ref={host} />
       {annotations.overlay}
       {word !== undefined && (
-        <Dictionary initial={word} close={() => setWord(undefined)} />
+        <Dictionary
+          initial={word}
+          book={book.title}
+          close={() => setWord(undefined)}
+        />
       )}
       {speech && <Speech source={speech} close={() => setSpeech(undefined)} />}
       <dialog

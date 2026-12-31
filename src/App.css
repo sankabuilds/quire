@@ -1091,9 +1091,12 @@ nav[hidden] {
   cursor: pointer;
   margin-bottom: 8px;
 }
-.lookup-mode input {
+.lookup-mode input,
+.dictionary .lookup-history input[type="checkbox"] {
+  flex: 0 0 16px;
   width: 16px;
   height: 16px;
+  margin: 0;
   accent-color: var(--accent);
 }
 .lookup-search {
@@ -1177,6 +1180,50 @@ nav[hidden] {
   margin-top: 12px;
   max-height: 45vh;
   overflow: auto;
+}
+.lookup-history {
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dictionary .lookup-history {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.lookup-history label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+}
+.lookup-history input {
+  accent-color: var(--accent);
+}
+.lookup-history p,
+.lookup-history small {
+  display: block;
+  color: var(--muted);
+}
+.lookup-history small {
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.lookup-history .tools {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.lookup-history ol {
+  list-style: none;
+  padding: 0;
+  max-height: 36vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.lookup-history li {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
 }
 .speech {
   position: fixed;

@@ -157,14 +157,16 @@ async fn export_book(db: State<'_, Library>, id: String, title: String) -> Resul
 }
 
 #[tauri::command]
-async fn export_annotations(format: String, content: String) -> Result<bool, String> {
-    if !matches!(format.as_str(), "json" | "md") {
-        return Err("Unsupported export format".into());
-    }
+async fn export_text(kind: String, format: String, content: String) -> Result<bool, String> {
+    let label = match (kind.as_str(), format.as_str()) {
+        ("annotations", "json" | "md") => "Annotations",
+        ("dictionary history", "json" | "csv") => "Dictionary history",
+        _ => return Err("Unsupported export format".into()),
+    };
     let file = rfd::AsyncFileDialog::new()
-        .set_title("Export Quire annotations")
-        .add_filter("Annotations", &[format.as_str()])
-        .set_file_name(format!("Quire annotations.{format}"))
+        .set_title(format!("Export Quire {kind}"))
+        .add_filter(label, &[format.as_str()])
+        .set_file_name(format!("Quire {kind}.{format}"))
         .save_file()
         .await;
     let Some(file) = file else { return Ok(false) };
@@ -270,7 +272,7 @@ pub fn run() {
             folders::scan_folder,
             folders::folder_book,
             folders::mark_seen,
-            export_annotations
+            export_text
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

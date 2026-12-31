@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { exportText } from "./exportText";
 import {
   ArrowUpRight,
   Download,
@@ -188,19 +188,6 @@ function dateOf(mark: Mark) {
     .slice(0, 10);
 }
 
-async function download(format: "md" | "json", content: string) {
-  if (isTauri())
-    return invoke<boolean>("export_annotations", { format, content });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(
-    new Blob([content], { type: "text/plain;charset=utf-8" }),
-  );
-  link.download = `Quire annotations.${format}`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-  return true;
-}
-
 export function Dashboard({
   books,
   palette,
@@ -293,7 +280,11 @@ export function Dashboard({
             )
             .join("\n");
     try {
-      setStatus((await download(format, text)) ? "Exported annotations." : "");
+      setStatus(
+        (await exportText("annotations", format, text))
+          ? "Exported annotations."
+          : "",
+      );
     } catch (e) {
       setStatus(String(e));
     }
@@ -432,8 +423,9 @@ export function Dashboard({
               </ul>
             )}
             <p>
-              Skipped: {plan.duplicates} {plan.duplicates === 1 ? "duplicate" : "duplicates"}, {plan.missing} without a
-              matching book, {plan.invalid} invalid.
+              Skipped: {plan.duplicates}{" "}
+              {plan.duplicates === 1 ? "duplicate" : "duplicates"},{" "}
+              {plan.missing} without a matching book, {plan.invalid} invalid.
             </p>
             {!!plan.missing && (
               <p>

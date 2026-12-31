@@ -28,6 +28,8 @@ Quire is a Windows-first, GPL-3.0-only desktop reader for people who read and an
 
 ## Working conventions
 
+Dictionary history is opt-in and device-local in a separate IndexedDB store, excluded from library backups. Record only the word, book title and timestamp of successful lookups. Skip typed previews and keep CSV cells safe for spreadsheets.
+
 Desktop fullscreen belongs to `App.tsx` across reader and library navigation. Keep the initial HTML splash background aligned with the Tauri window color and release the inert root after startup, including on library load errors.
 
 Keep bindings and conflict checks in `src/shortcuts.tsx`. Route reader actions through the same shortcut resolver in the main window and chapter documents. Preserve native input editing, dialog navigation and Escape dismissal.
