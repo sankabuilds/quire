@@ -484,13 +484,45 @@ try {
       });
     }
     await page.getByTitle("Define").click();
+    assert.equal(
+      await page.getByLabel("English word").inputValue(),
+      "Some words",
+    );
     if (!native) {
+      const dialog = page.locator(".dictionary");
+      const field = dialog.getByLabel("English word");
+      await dialog.getByText("Enter one English word.").waitFor();
+      await field.clear();
+      assert.equal(
+        await field.getAttribute("placeholder"),
+        "Enter an English word",
+      );
+      assert.equal(await dialog.locator("[aria-live]").innerText(), "");
+      const theme = await page.locator("html").getAttribute("data-theme");
       const viewport = page.viewportSize();
       for (const size of [
         { width: 800, height: 560 },
         { width: 1240, height: 820 },
       ]) {
         await page.setViewportSize(size);
+        await page.evaluate((width) => {
+          document.documentElement.dataset.theme =
+            width === 800 ? "light" : "dark";
+        }, size.width);
+        assert.ok(
+          await dialog.evaluate((el) => {
+            const input = el.querySelector('input[type="search"]');
+            const submit = el.querySelector('button[type="submit"]');
+            const labels = el.querySelectorAll("label");
+            return (
+              input.offsetHeight === submit.offsetHeight &&
+              getComputedStyle(labels[0]).fontSize ===
+                getComputedStyle(labels[1]).fontSize &&
+              el.scrollHeight <= el.clientHeight &&
+              el.scrollWidth <= el.clientWidth
+            );
+          }),
+        );
         const boxes = await page
           .locator('.dictionary input[type="checkbox"]')
           .evaluateAll((inputs) =>
@@ -505,12 +537,11 @@ try {
         assert.equal(boxes[0].x, boxes[1].x);
         assert.ok(boxes[1].singleLine);
       }
+      await page.evaluate((value) => {
+        document.documentElement.dataset.theme = value;
+      }, theme);
       await page.setViewportSize(viewport);
     }
-    assert.equal(
-      await page.getByLabel("English word").inputValue(),
-      "Some words",
-    );
     await page.getByLabel("English word").fill("Book!");
     await page
       .locator(".dictionary p")
@@ -664,6 +695,123 @@ try {
       .waitFor();
     await page.getByTitle("Reading preferences").click();
     await page.getByLabel("Category 2").fill("Evidence");
+    if (!native) {
+      const viewport = page.viewportSize();
+      const root = page.locator("html");
+      const originalTheme = await root.getAttribute("data-theme");
+      const colors = () =>
+        page.evaluate(() =>
+          [
+            ".preferences",
+            '[aria-label="Category 2"]',
+            ".engine-setting button",
+          ].map((selector) => {
+            const style = getComputedStyle(document.querySelector(selector));
+            return [style.backgroundColor, style.color];
+          }),
+        );
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      for (const theme of ["light", "dark"]) {
+        await root.evaluate((el, value) => (el.dataset.theme = value), theme);
+        await page.setViewportSize(
+          theme === "light"
+            ? { width: 800, height: 560 }
+            : { width: 1240, height: 820 },
+        );
+        await page.getByLabel("Paper").selectOption("System");
+        const footer = page.locator("footer");
+        await footer.locator(".reading-position strong").waitFor();
+        assert.ok(
+          await footer.evaluate((el) => {
+            const status = el.querySelector(".reading-position");
+            const title = status.querySelector("strong");
+            const original = title.textContent;
+            title.textContent = original.repeat(100);
+            const box = status.getBoundingClientRect();
+            const fits =
+              title.scrollWidth > title.clientWidth &&
+              status.scrollHeight === status.clientHeight &&
+              Math.abs(box.x + box.width / 2 - innerWidth / 2) < 1 &&
+              el.scrollWidth === el.clientWidth &&
+              !el.querySelector("progress") &&
+              /Book \d+%/.test(status.textContent);
+            title.textContent = original;
+            return fits;
+          }),
+        );
+        const baseline = await colors();
+        for (const [paper, background] of [
+          ["Night", "rgb(17, 21, 22)"],
+          ["White", "rgb(255, 255, 255)"],
+          ["Sepia", "rgb(243, 229, 201)"],
+        ]) {
+          await page.getByLabel("Paper").selectOption(paper);
+          assert.deepEqual(await colors(), baseline);
+          await page.waitForFunction((expected) => {
+            const { doc } = document
+              .querySelector("foliate-view")
+              .renderer.getContents()[0];
+            return (
+              doc.defaultView.getComputedStyle(doc.body).backgroundColor ===
+              expected
+            );
+          }, background);
+        }
+        const panel = page.locator(".preferences");
+        const controls = await panel
+          .locator(".engine-setting button, .paper-setting select")
+          .evaluateAll((items) =>
+            items.map((item) => {
+              const style = getComputedStyle(item);
+              const icon = item.parentElement.querySelector("svg");
+              const { x, width, height } = item.getBoundingClientRect();
+              const box = icon.getBoundingClientRect();
+              return {
+                x,
+                width,
+                height,
+                color: style.color,
+                weight: style.fontWeight,
+                padding: style.paddingLeft,
+                icon: [box.x, box.width, box.height],
+              };
+            }),
+          );
+        assert.equal(controls.length, 2);
+        assert.deepEqual(controls[0], controls[1]);
+        const tracks = await panel
+          .getByRole("slider")
+          .evaluateAll((inputs) =>
+            inputs.map((input) => [input.offsetLeft, input.offsetWidth]),
+          );
+        assert.equal(tracks.length, 3);
+        assert.deepEqual(tracks, Array(3).fill(tracks[0]));
+        await page.getByLabel("Margins").focus();
+        await page.keyboard.press("Tab");
+        assert.ok(
+          await page
+            .getByLabel("Line spacing")
+            .evaluate((input) => input.matches(":focus-visible")),
+        );
+        assert.ok(
+          await panel.evaluate(
+            (el) =>
+              el.scrollWidth === el.clientWidth &&
+              [
+                ...el.querySelectorAll(
+                  ".range-setting label, .width-setting div span",
+                ),
+              ].every((item) => item.clientHeight <= 24),
+          ),
+        );
+      }
+      await root.evaluate(
+        (el, value) => (el.dataset.theme = value),
+        originalTheme,
+      );
+      await page.emulateMedia({ reducedMotion: null });
+      await page.setViewportSize(viewport);
+    }
     await page.getByLabel("Paper").selectOption("Sepia");
     await page.getByTitle("Reading preferences").click();
     await click("Back");

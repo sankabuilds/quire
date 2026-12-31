@@ -44,7 +44,8 @@ export function Dictionary({
           autoFocus
           type="search"
           aria-label="English word"
-          placeholder="English word"
+          placeholder="Enter an English word"
+          required
           maxLength={80}
           value={query}
           onChange={(e) => {
@@ -55,7 +56,9 @@ export function Dictionary({
             );
           }}
         />
-        <button type="submit">Look up</button>
+        <button className="primary" type="submit">
+          Look up
+        </button>
       </form>
       <Definition
         key={request}

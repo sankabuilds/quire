@@ -28,6 +28,8 @@ Quire is a Windows-first, GPL-3.0-only desktop reader for people who read and an
 
 ## Working conventions
 
+Scope paper and ink overrides to the book pages. Reader controls, panels and category inputs follow the app theme.
+
 Dictionary history is opt-in and device-local in a separate IndexedDB store, excluded from library backups. Key by lowercase word across all books and keep only the most recent book title and timestamp. Merge legacy UUID entries atomically on read. Skip typed previews and keep CSV cells safe for spreadsheets.
 
 Desktop fullscreen belongs to `App.tsx` across reader and library navigation. Keep the initial HTML splash background aligned with the Tauri window color and release the inert root after startup, including on library load errors.

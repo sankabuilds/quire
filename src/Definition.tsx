@@ -195,13 +195,13 @@ export function Definition({
           }}
         />
         {online
-          ? "Online · FreeDictionaryAPI.com"
+          ? "Online dictionary · FreeDictionaryAPI.com"
           : "Send words to FreeDictionaryAPI.com"}
       </label>
       {saveFailed && <small role="alert">Could not save this lookup.</small>}
       <div aria-live="polite">
         {!word ? (
-          <p>Enter one English word.</p>
+          query.trim() && <p>Enter one English word.</p>
         ) : !result ? (
           <p>Looking up {word}…</p>
         ) : (

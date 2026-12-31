@@ -86,9 +86,8 @@ export function LookupHistory() {
         />
         Save dictionary lookups on this device
       </label>
-      <p>
-        Each word appears once, with its latest book and lookup time.
-        For typed words, press Enter or choose Look up to save.
+      <p className="history-hint">
+        Each word is saved once, with the latest book title and lookup time.
       </p>
       <button
         aria-expanded={open}

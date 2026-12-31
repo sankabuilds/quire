@@ -786,6 +786,7 @@ em {
   bottom: 51px;
 }
 .reader {
+  --footer-height: 54px;
   display: grid;
   grid-template-rows: auto 1fr auto;
   height: 100vh;
@@ -833,15 +834,15 @@ footer {
   color: var(--ink);
   background: var(--paper);
 }
-.reader[data-paper="Night"] {
+.pages[data-paper="Night"] {
   --paper: #111516;
   --ink: #e3e2d9;
 }
-.reader[data-paper="White"] {
+.pages[data-paper="White"] {
   --paper: white;
   --ink: #222;
 }
-.reader[data-paper="Sepia"] {
+.pages[data-paper="Sepia"] {
   --paper: #f3e5c9;
   --ink: #493724;
 }
@@ -856,6 +857,8 @@ nav[hidden] {
 }
 .pages {
   grid-row: 2;
+  background: var(--paper);
+  color: var(--ink);
 }
 .reader nav:not([hidden]) {
   display: grid;
@@ -884,6 +887,35 @@ nav[hidden] {
 }
 .reader footer {
   grid-row: 3;
+  display: grid;
+  grid-template-columns: 1fr auto minmax(0, 360px) auto 1fr;
+  align-items: center;
+  gap: 8px;
+  height: var(--footer-height);
+  padding: 0 clamp(10px, 1.6vw, 28px);
+  text-align: center;
+  font-size: 13px;
+}
+.reader footer > button:first-of-type {
+  justify-self: start;
+}
+.reading-position {
+  line-height: 18px;
+  max-height: 48px;
+  overflow: auto;
+}
+.reading-position strong {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.reading-position span {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 .reader-group,
 .layout-switch,
@@ -1101,11 +1133,34 @@ nav[hidden] {
 }
 .lookup-search {
   display: flex;
+  clear: both;
+  padding-top: 8px;
   gap: 8px;
   white-space: nowrap;
 }
 .lookup-search input {
   min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+}
+.lookup-search input::placeholder {
+  color: var(--muted);
+}
+.lookup-search input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.lookup-search .primary {
+  margin-top: 0;
+  padding: 0 18px;
+  height: 40px;
+}
+.dictionary .lookup-mode {
+  font-size: 14px;
+  color: var(--ink);
+  margin-bottom: 0;
 }
 .selection {
   flex-wrap: nowrap;
@@ -1192,6 +1247,7 @@ nav[hidden] {
 }
 .lookup-history label {
   display: flex;
+  cursor: pointer;
   align-items: center;
   justify-content: flex-start;
   gap: 6px;
@@ -1203,6 +1259,18 @@ nav[hidden] {
 .lookup-history small {
   display: block;
   color: var(--muted);
+}
+.lookup-history .history-hint {
+  font-size: 13px;
+  margin: 4px 0 14px;
+}
+.dictionary .history-hint {
+  margin-left: 22px;
+}
+.lookup-history > button[aria-expanded] {
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  gap: 8px;
 }
 .lookup-history small {
   font: inherit;
@@ -1239,7 +1307,7 @@ nav[hidden] {
   margin-top: 0;
 }
 .editor textarea,
-.preferences input:not([type="color"]),
+.preferences .tools input:not([type="color"]),
 .filters input {
   font: inherit;
   color: inherit;
@@ -1314,15 +1382,40 @@ nav[hidden] {
   justify-content: space-between;
   margin: 12px 0;
 }
-.preferences .engine-setting button {
-  width: auto;
-  padding: 8px 10px;
+.preferences .engine-setting button,
+.preferences .paper-setting select {
+  width: 140px;
+  height: 36px;
+  padding: 0 10px;
   border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 520;
+  justify-content: space-between;
+}
+.preferences .engine-setting button:hover,
+.preferences .paper-setting select:hover {
+  background: var(--line);
+}
+.paper-setting {
+  position: relative;
+}
+.preferences .paper-setting select {
+  appearance: none;
+  padding-right: 36px;
+}
+.paper-setting svg {
+  position: absolute;
+  right: 11px;
+  pointer-events: none;
   color: var(--ink);
 }
-.engine-setting svg {
+.engine-setting svg,
+.paper-setting svg {
   width: 16px;
   height: 16px;
+  flex-shrink: 0;
 }
 .preference-reset {
   margin-top: 20px;
@@ -1330,15 +1423,19 @@ nav[hidden] {
   border-top: 1px solid var(--line);
 }
 .preferences input {
-  width: 160px;
   accent-color: var(--accent);
 }
 .width-setting {
   border-block: 1px solid var(--line);
   padding-bottom: 8px;
 }
-.width-setting input {
+.range-setting label {
+  margin: 14px 0 6px;
+}
+.range-setting input {
+  display: block;
   width: 100%;
+  height: 24px;
   margin: 0;
 }
 .width-setting div {
@@ -1347,12 +1444,12 @@ nav[hidden] {
   justify-content: space-between;
   font-size: 12px;
 }
-.width-setting button {
+.preferences .width-setting button {
   width: auto;
   color: var(--accent);
   padding: 6px;
 }
-.width-setting label span {
+.range-setting label span {
   font-variant-numeric: tabular-nums;
 }
 .preferences input[type="color"] {
@@ -1392,7 +1489,7 @@ foliate-view {
 }
 .contents {
   position: absolute;
-  inset: 52px auto 62px 0;
+  inset: 52px auto var(--footer-height) 0;
   width: 310px;
   background: var(--surface);
   padding: 24px;
@@ -1406,16 +1503,6 @@ foliate-view {
 }
 .contents h2 {
   margin-bottom: 20px;
-}
-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-footer {
-  text-align: center;
-  color: var(--muted);
-  font-size: 13px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .book .cover {

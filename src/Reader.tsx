@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   BookA,
   Volume2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Maximize,
@@ -59,7 +60,7 @@ function style(
   settings: typeof initial,
 ) {
   const renderer = view.renderer;
-  const theme = getComputedStyle(document.querySelector(".reader")!);
+  const theme = getComputedStyle(view);
   const faces = Array.from(document.styleSheets)
     .flatMap((sheet) => Array.from(sheet.cssRules))
     .filter(
@@ -308,11 +309,16 @@ export default function Reader({
         annotations.hide();
         const { cfi, fraction, tocItem } = (e as CustomEvent).detail;
         setChapter(tocItem?.label ?? "");
-        if (cfi && cfi !== latest.current.location)
-          change({
-            location: cfi,
-            progress: Math.min(1, Math.max(0, fraction ?? 0)),
-          });
+        // Layout changes can briefly leave Foliate without a valid fraction.
+        const progress = Number.isFinite(fraction)
+          ? Math.min(1, Math.max(0, fraction))
+          : latest.current.progress;
+        if (
+          cfi &&
+          (cfi !== latest.current.location ||
+            progress !== latest.current.progress)
+        )
+          change({ location: cfi, progress });
       });
       view.addEventListener("load", (e) => {
         setSpeech(undefined);
@@ -381,12 +387,9 @@ export default function Reader({
   }, [book.id]);
 
   const marks = (state.marks ?? []).filter((m) => m.kind !== "bookmark");
+  const bookPercent = Math.round((state.progress || 0) * 100);
   return (
-    <div
-      className="reader"
-      data-paper={settings.theme}
-      data-auto-hide={settings.autoHide}
-    >
+    <div className="reader" data-auto-hide={settings.autoHide}>
       <nav
         hidden={collapsed}
         aria-label="Reading toolbar"
@@ -510,7 +513,7 @@ export default function Reader({
           onPointerDown={reveal}
         />
       )}
-      <div className="pages" ref={host} />
+      <div className="pages" data-paper={settings.theme} ref={host} />
       {annotations.overlay}
       {word !== undefined && (
         <Dictionary
@@ -560,7 +563,7 @@ export default function Reader({
               Move to the top edge or use the footer button to show the toolbar.
             </p>
           )}
-          <label>
+          <label className="paper-setting">
             Paper
             <select
               value={settings.theme}
@@ -572,8 +575,9 @@ export default function Reader({
                 <option key={name}>{name}</option>
               ))}
             </select>
+            <ChevronDown aria-hidden="true" />
           </label>
-          <div className="width-setting">
+          <div className="range-setting width-setting">
             <label htmlFor="paragraph-width">
               Paragraph width <span>{settings[widthKey]} px</span>
             </label>
@@ -602,9 +606,12 @@ export default function Reader({
               </button>
             </div>
           </div>
-          <label>
-            Margins
+          <div className="range-setting">
+            <label htmlFor="page-margins">
+              Margins <span>{settings.margin} px</span>
+            </label>
             <input
+              id="page-margins"
               type="range"
               min="18"
               max="78"
@@ -614,10 +621,13 @@ export default function Reader({
                 setSettings({ ...settings, margin: Number(e.target.value) })
               }
             />
-          </label>
-          <label>
-            Line spacing · {settings.line}
+          </div>
+          <div className="range-setting">
+            <label htmlFor="line-spacing">
+              Line spacing <span>{settings.line.toFixed(1)}</span>
+            </label>
             <input
+              id="line-spacing"
               type="range"
               min="1.2"
               max="2.4"
@@ -627,7 +637,7 @@ export default function Reader({
                 setSettings({ ...settings, line: Number(e.target.value) })
               }
             />
-          </label>
+          </div>
           <h2>Categories</h2>
           {palette.map((c, i) => (
             <div className="tools" key={i}>
@@ -712,10 +722,19 @@ export default function Reader({
         >
           <ChevronLeft />
         </button>
-        <span role="status">
-          {hint ||
-            `${chapter || book.title} · Chapter ${percent}% · Book ${Math.round((state.progress ?? 0) * 100)}% · ${marks.length} highlight${marks.length === 1 ? "" : "s"}`}
-        </span>
+        <div role="status" className="reading-position">
+          {hint || (
+            <>
+              <strong title={chapter || book.title}>
+                {chapter || book.title}
+              </strong>
+              <span>
+                Chapter {percent}% · Book {bookPercent}% · {marks.length}{" "}
+                {marks.length === 1 ? "highlight" : "highlights"}
+              </span>
+            </>
+          )}
+        </div>
         <button
           title={keyHint("Next page", bindings.next, bindings.nextAlt)}
           disabled={!ready}
@@ -723,27 +742,29 @@ export default function Reader({
         >
           <ChevronRight />
         </button>
-        <button title="Dictionary" onClick={() => setWord("")}>
-          <BookA />
-        </button>
-        <button
-          title="Read chapter aloud"
-          disabled={!ready}
-          aria-expanded={!!speech}
-          onClick={() => {
-            const doc = viewer.current?.renderer.getContents()[0]?.doc;
-            setSpeech(
-              speech
-                ? undefined
-                : {
-                    text: doc?.body.innerText ?? "",
-                    selection: false,
-                  },
-            );
-          }}
-        >
-          <Volume2 />
-        </button>
+        <div className="reader-group reader-actions">
+          <button title="Dictionary" onClick={() => setWord("")}>
+            <BookA />
+          </button>
+          <button
+            title="Read chapter aloud"
+            disabled={!ready}
+            aria-expanded={!!speech}
+            onClick={() => {
+              const doc = viewer.current?.renderer.getContents()[0]?.doc;
+              setSpeech(
+                speech
+                  ? undefined
+                  : {
+                      text: doc?.body.innerText ?? "",
+                      selection: false,
+                    },
+              );
+            }}
+          >
+            <Volume2 />
+          </button>
+        </div>
       </footer>
     </div>
   );
