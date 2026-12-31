@@ -486,15 +486,20 @@ try {
     await page.getByTitle("Define").click();
     if (!native) {
       const viewport = page.viewportSize();
-      for (const size of [{ width: 800, height: 560 }, { width: 1240, height: 820 }]) {
+      for (const size of [
+        { width: 800, height: 560 },
+        { width: 1240, height: 820 },
+      ]) {
         await page.setViewportSize(size);
-        const boxes = await page.locator('.dictionary input[type="checkbox"]').evaluateAll(
-          (inputs) => inputs.map((input) => {
-            const { x, width } = input.getBoundingClientRect();
-            const label = input.closest("label");
-            return { x, width, singleLine: label.clientHeight <= 24 };
-          }),
-        );
+        const boxes = await page
+          .locator('.dictionary input[type="checkbox"]')
+          .evaluateAll((inputs) =>
+            inputs.map((input) => {
+              const { x, width } = input.getBoundingClientRect();
+              const label = input.closest("label");
+              return { x, width, singleLine: label.clientHeight <= 24 };
+            }),
+          );
         assert.equal(boxes.length, 2);
         assert.equal(boxes[1].width, 16);
         assert.equal(boxes[0].x, boxes[1].x);
@@ -512,6 +517,35 @@ try {
       .filter({ hasText: "collection of sheets" })
       .waitFor();
     if (!native) {
+      // Simulate legacy UUID entries in reverse chronological order.
+      await page.evaluate(async () => {
+        await new Promise((resolve, reject) => {
+          const request = indexedDB.open("quire-dictionary");
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            const db = request.result;
+            const tx = db.transaction("lookups", "readwrite");
+            tx.oncomplete = () => resolve();
+            tx.onabort = () => reject(tx.error);
+            const store = tx.objectStore("lookups");
+            const older = {
+              book: "Older title",
+              lookedUpAt: "2025-01-01T00:00:00.000Z",
+            };
+            store.put(
+              {
+                word: "Book",
+                book: "Newer title",
+                lookedUpAt: "2025-02-01T00:00:00.000Z",
+              },
+              "a",
+            );
+            store.put({ word: "book", ...older }, "b");
+            store.put({ word: "perpetuating", ...older }, "c");
+            db.close();
+          };
+        });
+      });
       await click("View lookup history");
       const history = page.getByRole("list", { name: "Saved lookups" });
       await history
@@ -519,8 +553,15 @@ try {
         .first()
         .waitFor();
       assert.equal(await history.locator("li").count(), 2);
+      await history.getByText(/Newer title/).waitFor();
+      assert.doesNotMatch(await history.innerText(), /Older title/);
       await page.getByLabel("English word").press("Enter");
-      await history.getByText("book", { exact: true }).waitFor();
+      await history
+        .locator("li")
+        .first()
+        .filter({ hasText: /bookTest 3/ })
+        .waitFor();
+      assert.equal(await history.locator("li").count(), 2);
       await page.getByLabel("Save dictionary lookups on this device").uncheck();
       await click("Look up");
     }
@@ -967,7 +1008,7 @@ try {
       await click("Settings");
       await page.getByRole("heading", { name: "Library backup" }).waitFor();
       await click("View lookup history");
-      await page.getByText("3 lookups", { exact: true }).waitFor();
+      await page.getByText("2 words", { exact: true }).waitFor();
       for (const format of ["CSV", "JSON"]) {
         const pending = page.waitForEvent("download");
         await click(`Export ${format}`);
@@ -981,7 +1022,7 @@ try {
           const rows = JSON.parse(data);
           assert.deepEqual(
             rows.map((row) => row.word),
-            ["book", "perpetuating", "perpetuating"],
+            ["book", "perpetuating"],
           );
           assert.equal(rows[0].book, "Test 3");
           for (const row of rows) {
@@ -994,6 +1035,7 @@ try {
             "word,book,lookedUpAt",
           );
           assert.match(data, /"book","Test 3"/);
+          assert.equal(data.trim().split("\r\n").length, 3);
         }
       }
       await click("Clear history");

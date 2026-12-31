@@ -59,7 +59,7 @@ export function LookupHistory() {
           action === "csv" ? lookupCsv(rows) : JSON.stringify(rows, null, 2);
         if (await exportText("dictionary history", action, data))
           setStatus(
-            `Exported ${rows.length} ${rows.length === 1 ? "lookup" : "lookups"}.`,
+            `Exported ${rows.length} ${rows.length === 1 ? "word" : "words"}.`,
           );
       }
     } catch {
@@ -87,8 +87,8 @@ export function LookupHistory() {
         Save dictionary lookups on this device
       </label>
       <p>
-        Saves words, book titles and lookup times separately from library
-        backups. For typed words, press Enter or choose Look up to save.
+        Each word appears once, with its latest book and lookup time.
+        For typed words, press Enter or choose Look up to save.
       </p>
       <button
         aria-expanded={open}
@@ -109,7 +109,7 @@ export function LookupHistory() {
               <>
                 <div className="tools">
                   <strong>
-                    {rows.length} {rows.length === 1 ? "lookup" : "lookups"}
+                    {rows.length} {rows.length === 1 ? "word" : "words"}
                   </strong>
                   <button disabled={busy} onClick={() => run("csv")}>
                     <Download /> Export CSV
@@ -133,8 +133,8 @@ export function LookupHistory() {
                   </div>
                 )}
                 <ol aria-label="Saved lookups">
-                  {rows.slice(0, limit).map((row, i) => (
-                    <li key={i}>
+                  {rows.slice(0, limit).map((row) => (
+                    <li key={row.word}>
                       <strong>{row.word}</strong>
                       <small>
                         {row.book} · {new Date(row.lookedUpAt).toLocaleString()}
