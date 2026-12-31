@@ -1,4 +1,10 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { trackReading } from "./readingTime";
 import { Dictionary, Speech } from "./ReadingTools";
 import { hint as keyHint, shortcutFor, useShortcuts } from "./shortcuts";
@@ -21,6 +27,7 @@ import {
   FileText,
   ChevronsUpDown,
   Check,
+  X,
 } from "lucide-react";
 import { View } from "foliate-js/view.js";
 import { useAnnotations } from "./useAnnotations";
@@ -29,11 +36,75 @@ import type { Toc, EPUB } from "foliate-js/epub.js";
 import { parseBook } from "./epub";
 import { read, type Book, type Reading } from "./books";
 
-function flatten(items: Toc[]): Toc[] {
-  return items.flatMap((item) => [
-    ...(item.href ? [item] : []),
-    ...flatten(item.subitems ?? []),
-  ]);
+function hasLinks(items: Toc[]): boolean {
+  return items.some((item) => item.href || hasLinks(item.subitems ?? []));
+}
+
+function Contents({
+  title,
+  items,
+  current,
+  ready,
+  navigate,
+  close,
+}: {
+  title: string;
+  items: Toc[];
+  current?: Toc;
+  ready: boolean;
+  navigate: (href: string) => void;
+  close: () => void;
+}) {
+  const active = useRef<HTMLButtonElement>(null);
+  const dismiss = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    (active.current ?? dismiss.current)?.focus({ preventScroll: true });
+  }, []);
+  useLayoutEffect(() => {
+    active.current?.scrollIntoView({ block: "center" });
+  }, [current, items]);
+
+  function entries(nodes: Toc[]) {
+    return (
+      <ol>
+        {nodes.map((item, index) => {
+          const { href, label, subitems } = item;
+          return (
+            <li
+              key={index}
+              className={subitems?.length ? "toc-group" : undefined}
+            >
+              {href ? (
+                <button
+                  ref={item === current ? active : undefined}
+                  aria-current={item === current ? "location" : undefined}
+                  disabled={!ready}
+                  onClick={() => navigate(href)}
+                >
+                  {label || href}
+                </button>
+              ) : label ? (
+                <span>{label}</span>
+              ) : null}
+              {subitems?.length ? entries(subitems) : null}
+            </li>
+          );
+        })}
+      </ol>
+    );
+  }
+  return (
+    <section className="contents toc" aria-labelledby="toc-title">
+      <div className="toc-heading">
+        <h2 id="toc-title">Contents</h2>
+        <button ref={dismiss} title="Close contents" onClick={close}>
+          <X />
+        </button>
+        <p title={title}>{title}</p>
+      </div>
+      {entries(items)}
+    </section>
+  );
 }
 const defaultReader = { font: "Literata", size: 20, mode: "Single" };
 const layouts = [
@@ -125,8 +196,14 @@ export default function Reader({
   const latest = useRef(book);
   const [state, setState] = useState(book);
   const [toc, setToc] = useState<Toc[]>([]);
-  const [chapter, setChapter] = useState("");
+  const [currentChapter, setCurrentChapter] = useState<Toc>();
+  const chapter = currentChapter?.label ?? "";
+  const contentsButton = useRef<HTMLButtonElement>(null);
   const [show, setShow] = useState(false);
+  function closeContents() {
+    setShow(false);
+    contentsButton.current?.focus();
+  }
   const [hint, setHint] = useState("Opening…");
   const [ready, setReady] = useState(false);
   const [word, setWord] = useState<string>();
@@ -184,7 +261,7 @@ export default function Reader({
       setTypeOpen(false);
       typeButton.current?.focus();
     } else if (optionsOpen) setOptionsOpen(false);
-    else if (show) setShow(false);
+    else if (show) closeContents();
     else if (full) void toggleFullscreen();
     else close();
   });
@@ -279,15 +356,14 @@ export default function Reader({
         epub.destroy();
         return;
       }
-      const chapters = flatten(epub.toc ?? []);
-      setToc(
-        chapters.length
-          ? chapters
-          : epub.sections.map((s, i) => ({
-              href: s.id,
-              label: `Section ${i + 1}`,
-            })),
-      );
+      // Foliate reports the original TOC item on relocation, even for
+      // repeated labels. Give it the same fallback entries as the panel.
+      if (!epub.toc || !hasLinks(epub.toc))
+        epub.toc = epub.sections.map((s, i) => ({
+          href: s.id,
+          label: `Section ${i + 1}`,
+        }));
+      setToc(epub.toc);
       host.current!.append(view);
       view.addEventListener("external-link", (e) => e.preventDefault());
       view.addEventListener("draw-annotation", (e) =>
@@ -308,7 +384,7 @@ export default function Reader({
         if (disposed) return;
         annotations.hide();
         const { cfi, fraction, tocItem } = (e as CustomEvent).detail;
-        setChapter(tocItem?.label ?? "");
+        setCurrentChapter(tocItem);
         // Layout changes can briefly leave Foliate without a valid fraction.
         const progress = Number.isFinite(fraction)
           ? Math.min(1, Math.max(0, fraction))
@@ -404,6 +480,7 @@ export default function Reader({
           </button>
           <button
             title="Contents"
+            ref={contentsButton}
             aria-pressed={show}
             onClick={() => {
               setShow(!show);
@@ -680,21 +757,17 @@ export default function Reader({
         </section>
       )}
       {show && (
-        <section className="contents">
-          <h2>{book.title}</h2>
-          {toc.map(({ label, href }, i) => (
-            <button
-              key={i}
-              disabled={!ready}
-              onClick={() => {
-                void viewer.current?.goTo(href!);
-                setShow(false);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </section>
+        <Contents
+          title={book.title}
+          items={toc}
+          current={currentChapter}
+          ready={ready}
+          close={closeContents}
+          navigate={(href) => {
+            void viewer.current?.goTo(href);
+            closeContents();
+          }}
+        />
       )}
       <footer>
         <button

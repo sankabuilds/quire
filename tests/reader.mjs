@@ -43,7 +43,14 @@ async function fixture(version) {
     await write(
       "OPS/nav.xhtml",
       xhtml(
-        `<nav epub:type="toc"><ol>${items.map((id) => `<li><a href="${id}.xhtml">${id}</a></li>`).join("")}</ol></nav>`,
+        `<nav epub:type="toc"><ol>
+          <li><span>Part One</span><ol>
+            <li><a href="First.xhtml">First</a><ol>
+              ${Array.from({ length: 24 }, (_, i) => `<li><a href="First.xhtml#topic${i}">Topic ${i + 1}</a></li>`).join("")}
+            </ol></li>
+            <li><a href="Second.xhtml">Second</a></li>
+          </ol></li>
+        </ol></nav>`,
       ),
     );
   else
@@ -57,7 +64,11 @@ async function fixture(version) {
       xhtml(
         `<h1>${id}</h1><script>parent.bookScript=true</script><img src="https://example.invalid/test.png"/><img src="cover.png"/>` +
           `<p>Some words to select and highlight in a book.</p><p>Perpetuating a habit.</p>` +
-          `<p>Some words to select and highlight in a book.</p>`.repeat(138) +
+          Array.from(
+            { length: 138 },
+            (_, i) =>
+              `<p id="topic${i}">Some words to select and highlight in a book.</p>`,
+          ).join("") +
           `<p class="spacing" style="text-align:justify;width:14em;word-break:break-all;hyphens:auto">Short words exploration/discovery and more text.</p>` +
           `<p class="oversize" style="width:14em">${"W".repeat(35)}</p>`,
       ),
@@ -278,8 +289,34 @@ try {
         );
       });
       await page.getByTitle("Contents").click();
+      const contents = page.getByRole("region", { name: "Contents" });
+      const current = contents.locator('[aria-current="location"]');
+      await current.waitFor();
+      if (v === 3) {
+        await contents.getByText("Part One", { exact: true }).waitFor();
+        assert.equal(await contents.locator("ol ol ol button").count(), 24);
+      }
       await click("Second");
       await chapter("Second");
+      await page.getByTitle("Contents").click();
+      await current.filter({ hasText: "Second" }).waitFor();
+      assert.equal(await current.count(), 1);
+      assert.ok(
+        await current.evaluate((item) => {
+          const list = item.closest(".toc").querySelector("ol");
+          const bounds = list.getBoundingClientRect();
+          const box = item.getBoundingClientRect();
+          return box.top >= bounds.top && box.bottom <= bounds.bottom;
+        }),
+      );
+      if (v === 3) await page.keyboard.press("Escape");
+      else await page.getByTitle("Close contents").click();
+      await contents.waitFor({ state: "detached" });
+      assert.ok(
+        await page
+          .getByTitle("Contents")
+          .evaluate((el) => el === document.activeElement),
+      );
       await page.evaluate(() => {
         const doc = document
           .querySelector("foliate-view")

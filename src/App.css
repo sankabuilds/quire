@@ -1375,7 +1375,6 @@ nav[hidden] {
 .reader .preferences {
   right: 0;
   left: auto;
-  width: 340px;
 }
 .preferences .engine-setting,
 .preferences label {
@@ -1490,7 +1489,7 @@ foliate-view {
 .contents {
   position: absolute;
   inset: 52px auto var(--footer-height) 0;
-  width: 310px;
+  width: 340px;
   background: var(--surface);
   padding: 24px;
   overflow: auto;
@@ -1503,6 +1502,76 @@ foliate-view {
 }
 .contents h2 {
   margin-bottom: 20px;
+}
+.contents.toc {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 0;
+  overflow: hidden;
+  color: var(--ink);
+}
+.toc-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px;
+  padding: 16px 14px 14px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.toc-heading h2 {
+  margin: 0;
+}
+.toc-heading button {
+  padding: 8px;
+  color: var(--muted);
+}
+.toc-heading p {
+  grid-column: 1 / -1;
+  margin: 0 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.toc > ol {
+  padding: 10px 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
+}
+.toc li > ol {
+  padding-left: 16px;
+}
+.toc li li li li > ol {
+  padding-left: 0;
+}
+.toc li > :is(button, span) {
+  display: block;
+  line-height: 1.45;
+  padding: 7px 10px;
+  font-weight: 400;
+  border-radius: 7px;
+}
+.toc .toc-group > :is(button, span) {
+  font-weight: 650;
+}
+.toc-group:not(:first-child) {
+  margin-top: 8px;
+}
+.toc button[aria-current] {
+  background: var(--wash);
+  color: var(--accent);
+  box-shadow: inset 3px 0 var(--accent);
+  font-weight: 600;
 }
 @media (prefers-reduced-motion: no-preference) {
   .book .cover {

@@ -63,6 +63,8 @@ SQLite can reuse space after books are removed. **Compact library** returns unus
 
 Use the contents button, arrows or Page Up/Down to navigate. The three layout buttons switch between one page, two pages on wide windows, and continuous scrolling. Select **Aa** to preview fonts and adjust text size. Open **Reading preferences** to adjust paper color, paragraph width, margins, line spacing and the six category names and colors. Paper color applies only to the book pages. Panels and controls follow the app theme. Category settings apply across books.
 
+Open **Contents** to jump to a chapter. Quire highlights the current entry and scrolls it into view. Parts and subsections follow the book’s own table of contents. Press Escape to close the panel.
+
 **Auto-hide toolbar** is off by default. Enable it in Reading preferences to reclaim reading space. Move the pointer to the top edge or use the footer button to reveal the toolbar. Open panels keep the toolbar visible.
 
 **Paragraph width** sets the maximum column width before margins. Narrow windows can reduce the visible width. One-page and scrolling modes share a setting (default 800 px). Two-page mode remembers its own width per page (default 620 px). **Reset width** restores the current layout's default.
